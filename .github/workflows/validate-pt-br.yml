@@ -162,41 +162,9 @@ jobs:
           report="$("$apksigner" verify --verbose --print-certs "$output")"
           printf '%s\n' "$report"
           expected="ebc8ca2043bb77139d2df60738968de3bf44dc9d172f701f2fb142ba869c2db3"
-          # Build Tools 37 reports "V3.0 Signer:" instead of "Signer #1".
-          # Accept both report formats, but require exactly our certificate.
+          # Accept the certificate report formats of older and newer SDKs.
           actual="$(printf '%s\n' "$report" | sed -nE 's/^(Signer #[0-9]+|V[0-9]+(\.[0-9]+)* Signer:) certificate SHA-256 digest:[[:space:]]*([[:xdigit:]:]+)[[:space:]]*$/\3/p' | tr '[:upper:]' '[:lower:]' | tr -d ':' | sort -u)"
-          if [[ "$actual" != "$expected" ]] || ! grep -Eq '^Number of signers: 1[[:space:]]*
-            echo "::error::APK signing certificate differs from the permanent Mornye PT-BR certificate."
-            exit 1
-          fi
-          package_id="$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$output" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
-          if [[ "$package_id" != "com.zarz.mornye.ptbr" ]]; then
-            echo "::error::APK package is not com.zarz.mornye.ptbr."
-            exit 1
-          fi
-          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$output"
-          if [[ "$MORNYE_DISCORD_SDK" == "1" ]]; then
-            python3 scripts/check_backend_apk.py "$output" --backend rust --abis arm64-v8a --discord-sdk
-          else
-            python3 scripts/check_backend_apk.py "$output" --backend rust --abis arm64-v8a
-          fi
-          (
-            cd dist/pt-br
-            sha256sum "$name.apk" > SHA256SUMS.txt
-            printf 'Version: %s\nVariant: %s\nArchitecture: arm64-v8a\nSigning: %s\nCommit: %s\n' \
-              "$version" "$variant" "$signing" "$GITHUB_SHA" > BUILD-INFO.txt
-          )
-          echo "artifact=$name" >> "$GITHUB_OUTPUT"
-          printf '### Mornye PT-BR Android\n\n- Version: %s\n- Variant: %s\n- Signing: %s\n- APK: %s.apk\n' \
-            "$version" "$variant" "$signing" "$name" >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload signed ARM64 APK
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: ${{ steps.package.outputs.artifact }}
-          if-no-files-found: error
-          retention-days: 30
-          path: dist/pt-br/
- <<< "$report"; then
+          if [[ "$actual" != "$expected" ]] || ! grep -Eq '^Number of signers: 1[[:space:]]*$' <<< "$report"; then
             echo "::error::APK signing certificate differs from the permanent Mornye PT-BR certificate."
             exit 1
           fi

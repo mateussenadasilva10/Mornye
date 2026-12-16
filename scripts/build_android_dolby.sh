@@ -24,13 +24,26 @@ fetch() {
     fi
 }
 
-revision=7c650ca1dd1928c4d521fd905d52571d2e8035ae
+# The original pinned revision is no longer available upstream.
+# Pin the maintained FFmpeg 9.1 AC-4 branch to an exact Git commit.
+revision=4374b419f9acaf0aa8be5328433cb62765718d85
 source_dir="$work/FFmpeg-$revision"
-fetch "https://codeload.github.com/ferrellsl/ffmpeg-ac4/tar.gz/$revision" "$work/ffmpeg.tar.gz" \
-    7a8736189ca326f071db3e44f5d38eb7165b5aa41b3ffdec1fe8fb05afb4c0d8
-mkdir -p "$source_dir"
-tar -xzf "$work/ffmpeg.tar.gz" --strip-components=1 -C "$source_dir"
-# The source archive records these shell tools as ordinary data files.
+if [[ ! -d "$source_dir/.git" ]] || [[ "$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)" != "$revision" ]]; then
+    rm -rf "$source_dir"
+    mkdir -p "$source_dir"
+    git -C "$source_dir" init -q
+    git -C "$source_dir" fetch --depth=1 https://github.com/ferrellsl/ffmpeg-ac4.git "$revision"
+    git -C "$source_dir" checkout --detach FETCH_HEAD
+fi
+[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$revision" ]] || {
+    echo "FFmpeg AC-4 revision mismatch" >&2
+    exit 1
+}
+git -C "$source_dir" diff --quiet HEAD -- || {
+    echo "FFmpeg AC-4 source has local modifications" >&2
+    exit 1
+}
+# Ensure the source's configure tools are executable.
 chmod +x "$source_dir/configure" "$source_dir"/ffbuild/*.sh
 
 base="https://raw.githubusercontent.com/androidx/media/$media3/libraries/decoder_ffmpeg/src/main"

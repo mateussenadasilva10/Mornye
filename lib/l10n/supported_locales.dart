@@ -7,6 +7,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/widgets.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/utils/app_locale.dart';
 
 /// List of locales that meet the translation threshold.
 /// Only these languages will be available in the app.
@@ -46,8 +47,7 @@ const Set<String> filteredLocaleCodes = <String>{
 /// The locale the language setting names, or null to follow the device.
 Locale? localeFromSetting(String setting) {
   if (setting == 'system' || setting.isEmpty) return null;
-  if (setting == 'pt_PT') return const Locale('pt', 'BR');
-  final parts = setting.split('_');
+  final parts = normalizeAppLocaleSetting(setting).split('_');
   return parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
 }
 

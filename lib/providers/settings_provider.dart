@@ -17,6 +17,7 @@ import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/folder_path_template.dart';
 import 'package:mornye/services/download_file_recovery.dart';
 import 'package:mornye/services/secure_storage_options.dart';
+import 'package:mornye/utils/app_locale.dart';
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
@@ -413,6 +414,19 @@ class SettingsNotifier extends Notifier<AppSettings> {
       }
       await prefs.setInt(_migrationVersionKey, _currentMigrationVersion);
       await _saveSettings();
+    }
+
+    // Persist the former Brazilian Portuguese selector code even if all
+    // numbered settings migrations have already run. This is idempotent.
+    if (state.locale == 'pt_BR') {
+      final raw = prefs.getString(_settingsKey);
+      final decoded = raw == null ? null : jsonDecode(raw);
+      final savedLocale = decoded is Map ? decoded['locale'] : null;
+      if (savedLocale is String &&
+          savedLocale != state.locale &&
+          normalizeAppLocaleSetting(savedLocale) == state.locale) {
+        await _saveSettings();
+      }
     }
   }
 
@@ -1313,7 +1327,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ),
   );
 
-  void setLocale(String locale) => _commit(state.copyWith(locale: locale));
+  void setLocale(String locale) =>
+      _commit(state.copyWith(locale: normalizeAppLocaleSetting(locale)));
 
   void setAutoConvertDownloads(bool enabled) =>
       _commit(state.copyWith(autoConvertDownloads: enabled));

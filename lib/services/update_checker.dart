@@ -238,7 +238,7 @@ class UpdateChecker {
   /// Android updates come from the main repository; desktop packages are
   /// released in their own.
   String get _releaseRepo => _host.os == UpdateHost.android.os
-      ? AppInfo.githubRepo
+      ? AppInfo.androidUpdateRepo
       : AppInfo.desktopGithubRepo;
 
   /// Installed versions this many stable releases (or more) behind must

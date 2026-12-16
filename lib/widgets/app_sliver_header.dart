@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -215,6 +216,49 @@ class AppSliverHeader extends StatelessWidget {
         _showLeading &&
         (leading != null ||
             (!_isNestedNavigatorRoot(context) && !SidebarRootPage.of(context)));
+    final music = context.music;
+    if (music != null && !isDesktopPlatform) {
+      final root = !_showLeading;
+      return SliverAppBar(
+        pinned: true,
+        automaticallyImplyLeading: false,
+        toolbarHeight: root ? 76 : 58,
+        centerTitle: music.tidal,
+        titleSpacing: showLeading ? 0 : 18,
+        leading: showLeading
+            ? (leading ?? BackButton(onPressed: onBack))
+            : null,
+        title: Text(
+          title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontWeight: music.tidal ? FontWeight.w600 : FontWeight.w800,
+            letterSpacing: music.tidal ? 0.2 : -.7,
+            fontSize: root ? (music.deezer ? 32 : 27) : (music.tidal ? 18 : 21),
+          ),
+        ),
+        actions: [
+          ...?actions,
+          if (titleTrailing != null)
+            SizedBox(width: titleTrailingWidth ?? 56, child: titleTrailing!),
+        ],
+        flexibleSpace: music.deezer
+            ? DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [
+                      music.highlight.withValues(alpha: .58),
+                      music.surface,
+                    ],
+                    begin: Alignment.topRight,
+                    end: Alignment.bottomLeft,
+                  ),
+                ),
+              )
+            : null,
+      );
+    }
     // A Settings form page at its pane's root is named by the tab band above
     // it; only its actions stay, at the column's trailing end.
     if (_showLeading &&

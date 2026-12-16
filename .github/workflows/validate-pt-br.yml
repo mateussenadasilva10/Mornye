@@ -28,8 +28,8 @@ jobs:
         run: flutter pub get
       - name: Generate localizations
         run: dart scripts/gen_l10n.dart
-      - name: Run localization and migration tests
-        run: flutter test test/localization_import_test.dart test/locale_migration_test.dart test/lyrics_translation_provider_test.dart test/link_app_settings_sync_test.dart
+      - name: Run themes, identity, localization and migration tests
+        run: flutter test test/launcher_identity_test.dart test/music_theme_test.dart test/localization_import_test.dart test/locale_migration_test.dart test/lyrics_translation_provider_test.dart test/link_app_settings_sync_test.dart
 
   build-android-arm64:
     name: Build Mornye PT-BR Android ARM64

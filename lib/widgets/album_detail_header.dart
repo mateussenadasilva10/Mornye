@@ -4,6 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kPrimaryButton;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:flutter/rendering.dart'
     show PipelineOwner, RenderProxySliver, RenderTransform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,7 +153,8 @@ class AlbumDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isDesktopPlatform ||
+    if ((!isDesktopPlatform && context.music != null) ||
+        isDesktopPlatform ||
         (context.isMornye && (coverBuilder != null || immersive))) {
       final scheme = Theme.of(context).colorScheme;
       return HeaderPalette(
@@ -173,6 +175,7 @@ class AlbumDetailHeader extends StatelessWidget {
   /// after the dynamically sized artwork and metadata have scrolled away.
   List<Widget> buildSlivers(BuildContext context) {
     if (isDesktopPlatform) return _buildDesktopSlivers(context);
+    if (context.music case final music?) return _musicSlivers(context, music);
     if (!context.isMornye || (coverBuilder == null && !immersive)) {
       return [this];
     }
@@ -397,6 +400,136 @@ class AlbumDetailHeader extends StatelessWidget {
       ],
     ),
   );
+
+  List<Widget> _musicSlivers(BuildContext context, MusicTheme music) {
+    final screen = MediaQuery.sizeOf(context);
+    final size = math.min(
+      screen.width *
+          (music.tidal
+              ? 0.78
+              : music.spotify
+              ? 0.61
+              : .7),
+      math.min(360.0, screen.height * .39),
+    );
+    final scheme = Theme.of(context).colorScheme;
+    return [
+      SliverAppBar(
+        pinned: true,
+        automaticallyImplyLeading: false,
+        leading: leading ?? const BackButton(),
+        actions: appBarActions,
+        centerTitle: music.tidal,
+        title: headerToolbarTitle(
+          showTitleListenable,
+          showTitleInAppBar,
+          (shown) => Opacity(
+            opacity: shown ? 1 : 0,
+            child: Text(
+              appBarTitle ?? title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: CoverPaletteBuilder(
+          imageSource: music.spotify ? paletteSource : null,
+          builder: (context, colors) => HeaderPalette(
+            scheme: scheme,
+            child: Container(
+              key: ValueKey('collection-${music.style.name}'),
+              decoration: BoxDecoration(
+                gradient: music.tidal
+                    ? null
+                    : music.deezer
+                    ? LinearGradient(
+                        begin: Alignment.topRight,
+                        end: Alignment.bottomLeft,
+                        colors: [
+                          music.surface,
+                          music.highlight,
+                          const Color(0xff3c1a69),
+                          music.surface,
+                        ],
+                        stops: const [0, .25, .53, .92],
+                      )
+                    : LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          music.surface,
+                          colors.primaryContainer,
+                          music.surface,
+                        ],
+                        stops: const [0, .26, .9],
+                      ),
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
+              child: Column(
+                crossAxisAlignment: music.spotify
+                    ? CrossAxisAlignment.start
+                    : CrossAxisAlignment.center,
+                children: [
+                  Center(
+                    child: Container(
+                      width: coverBuilder == null && !squareArtwork
+                          ? double.infinity
+                          : size,
+                      height: size,
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(music.coverRadius),
+                        boxShadow: coverShadow && !music.tidal
+                            ? const [
+                                BoxShadow(
+                                  color: Colors.black45,
+                                  blurRadius: 24,
+                                  offset: Offset(0, 10),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: coverBuilder?.call(context, size) ?? background,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      title,
+                      textAlign: music.spotify
+                          ? TextAlign.start
+                          : TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontSize: music.deezer ? 29 : 25,
+                            height: 1.12,
+                          ),
+                    ),
+                  ),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 6),
+                    subtitle!,
+                  ],
+                  if (meta != null) ...[const SizedBox(height: 8), meta!],
+                  if (actions != null) ...[
+                    const SizedBox(height: 16),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 460),
+                      child: actions!,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
 
   Widget _buildAppBar(BuildContext context, ColorScheme headerScheme) {
     final tokens = context.tokens;
@@ -970,6 +1103,56 @@ class AlbumPlayActions extends StatelessWidget {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
     if (isDesktopPlatform) return _buildDesktop(context, scheme);
+    if (context.music case final music?) {
+      final play = FilledButton.icon(
+        style: FilledButton.styleFrom(
+          backgroundColor: music.playFill,
+          foregroundColor: Colors.black,
+          minimumSize: const Size(0, 52),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          shape: music.tidal
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))
+              : const StadiumBorder(),
+        ),
+        onPressed: onPlay,
+        icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+        label: Text(playLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
+      return Row(
+        children: [
+          if (onDownload != null)
+            IconButton(
+              onPressed: onDownload,
+              icon: const Icon(Icons.arrow_circle_down_outlined),
+              tooltip: context.l10n.offlineSave,
+            ),
+          if (onAddToPlaylist != null)
+            IconButton(
+              onPressed: onAddToPlaylist,
+              icon: const Icon(Icons.add_circle_outline),
+              tooltip: context.l10n.tooltipAddToPlaylist,
+            ),
+          if (music.spotify) const Spacer() else Expanded(child: play),
+          if (showShuffle)
+            IconButton(
+              onPressed: onShuffle,
+              icon: const Icon(Icons.shuffle),
+              tooltip: shuffleTooltip,
+            ),
+          if (music.spotify)
+            IconButton.filled(
+              onPressed: onPlay,
+              tooltip: playLabel,
+              iconSize: 34,
+              style: IconButton.styleFrom(
+                backgroundColor: music.playFill,
+                foregroundColor: Colors.black,
+              ),
+              icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
+            ),
+        ],
+      );
+    }
     if (context.isMornye) {
       // The reference phone's row: round buttons either side of a 160 pt
       // Play capsule.

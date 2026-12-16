@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:mornye/screens/settings/identity_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -88,6 +90,26 @@ class AppearanceSettingsPage extends ConsumerWidget {
               ),
             ),
 
+            if (!isDesktopPlatform &&
+                defaultTargetPlatform == TargetPlatform.android)
+              SliverToBoxAdapter(
+                child: SettingsGroup(
+                  children: [
+                    SettingsItem(
+                      title: context.l10n.identityTitle,
+                      icon: Icons.badge_outlined,
+                      subtitle:
+                          '${context.l10n.identityName} • ${context.l10n.identityIcon}',
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const IdentityPage(),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             // The preview draws a phone's tab bar, which the desktop window
             // does not have, so a computer's Settings leaves it out.
             if (!MornyeSettingsForm.of(context) &&

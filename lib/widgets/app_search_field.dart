@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
@@ -86,8 +87,18 @@ class AppSearchField extends StatelessWidget {
       context,
     ).scale(form ? formHeight : (compact ? compactHeight : toolbarHeight));
     final glassRadius = fixed ? height / 2 : 28.0;
+    final music = compact ? null : context.music;
+    final bright = music?.spotify == true;
     final radius = BorderRadius.circular(
-      mornye ? glassRadius : context.tokens.radiusSheet,
+      music != null
+          ? (bright
+                ? 6
+                : music.tidal
+                ? 9
+                : 28)
+          : mornye
+          ? glassRadius
+          : context.tokens.radiusSheet,
     );
 
     final field = ValueListenableBuilder<TextEditingValue>(
@@ -97,7 +108,10 @@ class AppSearchField extends StatelessWidget {
         focusNode: focusNode,
         autofocus: autofocus,
         textInputAction: TextInputAction.search,
-        style: compact
+        cursorColor: bright ? Colors.black : null,
+        style: bright
+            ? const TextStyle(color: Colors.black, fontWeight: FontWeight.w600)
+            : compact
             ? Theme.of(
                 context,
               ).textTheme.bodyMedium?.copyWith(fontSize: mornye ? 13 : 14)
@@ -106,7 +120,14 @@ class AppSearchField extends StatelessWidget {
           hintText: hintText,
           // A Mornye toolbar sets its placeholder in semibold, as the
           // reference's toolbar fields.
-          hintStyle: compact
+          prefixIconColor: bright ? Colors.black87 : null,
+          suffixIconColor: bright ? Colors.black87 : null,
+          hintStyle: bright
+              ? const TextStyle(
+                  color: Colors.black54,
+                  fontWeight: FontWeight.w600,
+                )
+              : compact
               ? Theme.of(context).textTheme.bodyMedium?.copyWith(
                   fontSize: mornye ? 13 : 14,
                   fontWeight: toolbar ? FontWeight.w600 : null,
@@ -182,7 +203,13 @@ class AppSearchField extends StatelessWidget {
                 : BorderSide(color: colorScheme.primary, width: 2),
           ),
           filled: true,
-          fillColor: mornye
+          fillColor: music != null
+              ? (bright
+                    ? Colors.white
+                    : music.tidal
+                    ? const Color(0xff202020)
+                    : const Color(0xff322444))
+              : mornye
               ? Colors.transparent
               : colorScheme.surfaceContainerHigh,
           contentPadding: compact
@@ -196,6 +223,18 @@ class AppSearchField extends StatelessWidget {
         onTapOutside: (_) => FocusScope.of(context).unfocus(),
       ),
     );
+    if (bright) {
+      return Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.light(primary: Color(0xff00682c)),
+          iconTheme: const IconThemeData(color: Colors.black87),
+          iconButtonTheme: IconButtonThemeData(
+            style: IconButton.styleFrom(foregroundColor: Colors.black87),
+          ),
+        ),
+        child: field,
+      );
+    }
     if (!mornye) return field;
     if (compact) {
       return _CompactFieldFrame(

@@ -564,6 +564,7 @@ class MainActivity: FlutterFragmentActivity() {
         onBackPressedDispatcher.addCallback(this, flutterBackCallback!!)
 
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        registerLauncherIdentity(messenger)
         registerConcertCalendarChannel(messenger)
         registerAudioOutputChannel(messenger)
         registerSystemBarsChannel(messenger)

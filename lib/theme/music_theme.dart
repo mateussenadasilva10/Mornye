@@ -113,6 +113,11 @@ class MusicTheme extends ThemeExtension<MusicTheme> {
     final tokens = (isDesktopPlatform ? AppTokens.desktop : AppTokens.standard)
         .copyWith(
           radiusCard: cardRadius,
+          radiusSheet: tidal
+              ? 10
+              : deezer
+              ? 30
+              : 18,
           radiusCover: coverRadius,
           radiusThumb: coverRadius * 0.7,
         );
@@ -139,6 +144,33 @@ class MusicTheme extends ThemeExtension<MusicTheme> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: tidal,
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: tidal
+            ? const Color(0xff141414)
+            : spotify
+            ? const Color(0xff242424)
+            : const Color(0xff251938),
+        shape: tokens.sheetShape,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: tidal
+              ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))
+              : const StadiumBorder(),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),
+      ),
+      chipTheme: ChipThemeData(
+        side: BorderSide(color: tidal ? Colors.white38 : Colors.transparent),
+        backgroundColor: Colors.white10,
+        selectedColor: selected.withValues(alpha: .25),
+        shape: tidal
+            ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))
+            : const StadiumBorder(),
       ),
       cardTheme: CardThemeData(
         elevation: 0,

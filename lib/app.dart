@@ -1,3 +1,4 @@
+import 'package:mornye/providers/identity_provider.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -328,7 +329,9 @@ class MornyeApp extends ConsumerWidget {
                 Easing.standard,
               );
         return MaterialApp.router(
-          title: AppInfo.appName,
+          title: defaultTargetPlatform == TargetPlatform.android
+              ? ref.watch(appLabelProvider)
+              : AppInfo.appName,
           debugShowCheckedModeBanner: false,
           theme: lightTheme,
           darkTheme: darkTheme,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
@@ -28,7 +29,9 @@ enum TrackCardStyle {
 /// mix): filled in Material, where a [TrackCardSegment] joins the rows as in
 /// the Library, and flat in Mornye.
 TrackCardStyle collectionTrackCardStyle(BuildContext context) =>
-    context.isMornye ? TrackCardStyle.flat : TrackCardStyle.filled;
+    context.isMornye || context.music != null
+    ? TrackCardStyle.flat
+    : TrackCardStyle.filled;
 
 /// Whether an album's song row leaves [artist] out: Mornye names the
 /// album's own artist once, in the header, and keeps such rows to one line.
@@ -44,7 +47,7 @@ bool albumRowOmitsArtist(
 /// Space between a collection header and the Material run of rows under it,
 /// which would otherwise start at the header's edge. Flat rows need none.
 double collectionRunTopGap(BuildContext context) =>
-    context.isMornye ? 0 : context.tokens.gapMd;
+    context.isMornye || context.music != null ? 0 : context.tokens.gapMd;
 
 /// Start inset of a title set above a Material run of rows: a step inside
 /// the run's edge, where the Library's date and letter headers sit.
@@ -213,7 +216,7 @@ class TrackCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) return _buildCard(context);
+    if (context.isMornye || context.music != null) return _buildCard(context);
     // A selected current row keeps the app's selection fill, so a
     // selection reads as one colour.
     return _CurrentTrackArtworkTheme(
@@ -226,9 +229,10 @@ class TrackCard extends StatelessWidget {
     final tokens = context.tokens;
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    final material = !context.isMornye;
+    final music = context.music;
+    final material = !context.isMornye && music == null;
     final current = material && isCurrent;
-    final filled = style == TrackCardStyle.filled;
+    final filled = music == null && style == TrackCardStyle.filled;
     final borderRadius =
         (filled ? TrackCardSegment.radiusOf(context) : null) ??
         tokens.borderRadiusCover;
@@ -238,7 +242,12 @@ class TrackCard extends StatelessWidget {
     // get the Material list margin.
     final cardMargin =
         margin ??
-        segmentMargin ??
+        (music == null
+            ? segmentMargin
+            : EdgeInsets.symmetric(
+                horizontal: music.deezer ? 12 : 8,
+                vertical: music.deezer ? 4 : 0,
+              )) ??
         (style == TrackCardStyle.flat
             ? EdgeInsets.symmetric(horizontal: tokens.gapSm, vertical: 2)
             : EdgeInsets.symmetric(
@@ -248,7 +257,14 @@ class TrackCard extends StatelessWidget {
     // A Mornye row of one line is as tall as its trailing control.
     final singleLine = !material && subtitle == null;
     final flatInset = singleLine ? 0.0 : tokens.gapMd;
-    final contentPadding = style == TrackCardStyle.flat
+    final contentPadding = music != null
+        ? EdgeInsetsDirectional.fromSTEB(
+            music.deezer ? 12 : 8,
+            music.tidal ? 9 : 7,
+            4,
+            music.tidal ? 9 : 7,
+          )
+        : style == TrackCardStyle.flat
         ? EdgeInsetsDirectional.fromSTEB(tokens.gapMd, flatInset, 6, flatInset)
         : EdgeInsetsDirectional.all(tokens.gapMd);
 
@@ -257,7 +273,16 @@ class TrackCard extends StatelessWidget {
     // shape, the glyph and the title weight.
     final Color cardColor;
     final Color? contentColor;
-    if (isSelected) {
+    if (music != null) {
+      cardColor = isSelected
+          ? music.selected.withValues(alpha: .22)
+          : isCurrent
+          ? music.selected.withValues(alpha: .10)
+          : music.deezer
+          ? const Color(0xff211930)
+          : Colors.transparent;
+      contentColor = null;
+    } else if (isSelected) {
       cardColor = material
           ? colorScheme.secondaryContainer
           : colorScheme.primaryContainer.withValues(alpha: 0.3);
@@ -390,7 +415,10 @@ class TrackCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.bodyLarge?.copyWith(
-                                fontWeight: current
+                                fontWeight:
+                                    current ||
+                                        (music != null &&
+                                            (isCurrent || music.deezer))
                                     ? FontWeight.w700
                                     : FontWeight.w500,
                                 // The accent as status: Mornye's only sign
@@ -459,6 +487,11 @@ class TrackCard extends StatelessWidget {
             borderRadius: borderRadius,
             child: row,
           );
+    if (music != null) {
+      return swipe(
+        DesktopContextMenuRegion(onContextMenu: onContextMenu, child: card),
+      );
+    }
     if (material) {
       // The card keeps its connected-group corners; a clip inside the
       // margin rounds the current row's ends into a pill, ripple included.

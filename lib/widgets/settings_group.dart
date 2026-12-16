@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -382,6 +383,32 @@ class SettingsGroup extends StatelessWidget {
       );
     }
 
+    if (context.music case final music?) {
+      return inset(
+        Material(
+          color: music.deezer ? const Color(0xff211931) : Colors.transparent,
+          clipBehavior: Clip.antiAlias,
+          borderRadius: BorderRadius.circular(
+            music.deezer ? music.cardRadius : 0,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, row) in children.indexed) ...[
+                if (music.tidal && index > 0)
+                  const Divider(
+                    height: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: Colors.white12,
+                  ),
+                _GroupRowScope(hidesDivider: true, child: row),
+              ],
+            ],
+          ),
+        ),
+      );
+    }
     if (glass && context.isMornye) {
       // Groups scroll over the opaque page color, where a backdrop pass
       // filters a flat color; keep the glass tint and rim without it.
@@ -981,9 +1008,17 @@ class SettingsSectionHeader extends StatelessWidget {
       );
     }
     final desktop = MornyeSettingsTheme.desktopList(context);
+    final music = context.music;
     final label = Text(
-      title,
-      style: desktop
+      music?.tidal == true ? title.toUpperCase() : title,
+      style: music != null
+          ? TextStyle(
+              color: music.deezer ? music.selected : Colors.white,
+              fontSize: music.tidal ? 13 : 20,
+              letterSpacing: music.tidal ? 1.5 : -.4,
+              fontWeight: FontWeight.w700,
+            )
+          : desktop
           // A computer's section heading: 15 pt semibold in the page's ink.
           ? Theme.of(context).textTheme.titleLarge
           : (context.isMornye

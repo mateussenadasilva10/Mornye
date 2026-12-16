@@ -1,0 +1,109 @@
+package com.zarz.mornye
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.os.Build
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
+
+private const val shortcutId = "mornye.personal"
+private val icons = mapOf(
+    "original" to R.mipmap.ic_launcher,
+    "spotify" to R.drawable.identity_spotify,
+    "tidal" to R.drawable.identity_tidal,
+    "deezer" to R.drawable.identity_deezer,
+)
+
+// The shared playback engine may outlive MainActivity.
+internal fun MainActivity.registerLauncherIdentity(messenger: BinaryMessenger) {
+    val app = applicationContext
+    MethodChannel(messenger, "mornye/identity").setMethodCallHandler { call, result ->
+        if (call.method != "apply" && call.method != "pin") {
+            result.notImplemented()
+            return@setMethodCallHandler
+        }
+        try {
+            val name = requireNotNull(call.argument<String>("name"))
+            val icon = requireNotNull(call.argument<String>("icon"))
+            require(name in icons && icon in icons)
+            val target = app.selectLauncher(name, icon)
+            val pin = call.method == "pin"
+            if (Build.VERSION.SDK_INT < 26) {
+                result.success(!pin)
+                return@setMethodCallHandler
+            }
+            val manager = app.getSystemService(ShortcutManager::class.java)
+            val pinned = manager?.pinnedShortcuts?.any { it.id == shortcutId } == true
+            if (!pin && !pinned) {
+                result.success(true)
+                return@setMethodCallHandler
+            }
+            if (manager == null || (!pinned && !manager.isRequestPinShortcutSupported)) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            val label = requireNotNull(call.argument<String>("label")).trim()
+            require(label.isNotEmpty())
+            val png = call.argument<ByteArray>("image")
+            val badge = if (png == null) {
+                Icon.createWithResource(app, icons.getValue(icon))
+            } else {
+                require(png.size <= 512 * 1024)
+                val bitmap = requireNotNull(BitmapFactory.decodeByteArray(png, 0, png.size))
+                Icon.createWithBitmap(bitmap)
+            }
+            val info = ShortcutInfo.Builder(app, shortcutId)
+                .setActivity(target)
+                .setShortLabel(label)
+                .setIcon(badge)
+                .setIntent(Intent(app, MainActivity::class.java).setAction(Intent.ACTION_MAIN))
+                .build()
+            result.success(
+                if (pinned) manager.updateShortcuts(listOf(info))
+                else manager.requestPinShortcut(info, null)
+            )
+        } catch (_: Exception) {
+            result.error("launcher", "Não foi possível atualizar o iniciador.", null)
+        }
+    }
+}
+
+private fun Context.selectLauncher(name: String, icon: String): ComponentName {
+    val pm = packageManager
+    fun alias(n: String, i: String) = ComponentName(this, "com.zarz.mornye.launcher.${n}_$i")
+    val target = alias(name, icon)
+    val original = alias("original", "original")
+    val changes = mutableMapOf<ComponentName, Int>()
+    for (n in icons.keys) for (i in icons.keys) {
+        val entry = alias(n, i)
+        val enabled = when (pm.getComponentEnabledSetting(entry)) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> entry == original
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            else -> false
+        }
+        if (enabled != (entry == target)) {
+            changes[entry] = if (entry == target) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+    }
+    if (changes.isEmpty()) return target
+    val flags = PackageManager.DONT_KILL_APP
+    if (Build.VERSION.SDK_INT >= 33) {
+        pm.setComponentEnabledSettings(changes.map { (entry, state) ->
+            PackageManager.ComponentEnabledSetting(entry, state, flags)
+        })
+    } else {
+        // On older Android, always make the destination visible first.
+        changes[target]?.let { pm.setComponentEnabledSetting(target, it, flags) }
+        for ((entry, state) in changes) {
+            if (entry != target) pm.setComponentEnabledSetting(entry, state, flags)
+        }
+    }
+    return target
+}

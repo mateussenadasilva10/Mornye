@@ -1,6 +1,8 @@
+import 'package:mornye/providers/identity_provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mornye/widgets/identity_mark.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/music_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
 
 /// Shell destinations retain the original router callbacks, badges and hints.
 class MusicNavigation extends StatelessWidget {
@@ -165,22 +167,26 @@ class MusicHeader extends StatelessWidget {
                 Row(
                   children: [
                     if (home) ...[
-                      AppIcon(
-                        music.style.icon,
-                        color: music.selected,
-                        size: 26,
+                      Consumer(
+                        builder: (context, ref, _) => IdentityMark(
+                          value: ref.watch(identityProvider),
+                          style: music.style,
+                          size: 30,
+                        ),
                       ),
                       const SizedBox(width: 9),
                       Expanded(
-                        child: Text(
-                          'Mornye PT-BR',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: music.tidal ? 1.4 : -.5,
+                        child: Consumer(
+                          builder: (context, ref, _) => Text(
+                            ref.watch(identityProvider).label(music.style),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: music.tidal ? 1.4 : -.5,
+                            ),
                           ),
                         ),
                       ),

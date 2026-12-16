@@ -104,6 +104,16 @@ class SettingsSearchCatalog {
          builtInPlayer,
          {l10n.homeContinueListening},
          [
+           if (defaultTargetPlatform == TargetPlatform.android)
+             SettingsSearchEntry(
+               icon: Icons.badge_outlined,
+               title: l10n.identityTitle,
+               keywords: [
+                 l10n.identityName,
+                 l10n.identityIcon,
+                 l10n.identityGallery,
+               ],
+             ),
            for (final style in AppThemeStyle.values)
              SettingsSearchEntry(
                icon: style.icon,

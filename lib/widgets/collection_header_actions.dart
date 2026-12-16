@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/track.dart';
@@ -75,6 +76,41 @@ class CollectionHeaderActions extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         spacing: mornye ? 12 : 10,
         children: [love, download, addToPlaylist],
+      );
+    }
+    if (context.music case final music?) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          love,
+          if (music.spotify) ...[
+            addToPlaylist,
+            const Spacer(),
+          ] else
+            const SizedBox(width: 8),
+          Flexible(
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: music.playFill,
+                foregroundColor: Colors.black,
+                minimumSize: const Size(0, 48),
+                shape: music.tidal
+                    ? RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(6),
+                      )
+                    : const StadiumBorder(),
+              ),
+              onPressed: enabled ? onDownloadAll : null,
+              icon: Icon(downloadIcon),
+              label: Text(
+                context.l10n.dialogDownload,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (!music.spotify) ...[const SizedBox(width: 8), addToPlaylist],
+        ],
       );
     }
     if (mornye) {

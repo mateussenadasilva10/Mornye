@@ -418,8 +418,16 @@ extension _ArtistScreenSections on _ArtistScreenState {
         overflow: TextOverflow.ellipsis,
       ),
     );
+    final music = context.music;
     return SliverAppBar(
-      expandedHeight: hasDiscography ? 420 : 380,
+      expandedHeight: music == null
+          ? (hasDiscography ? 420 : 380)
+          : MediaQuery.sizeOf(context).height.clamp(600, 940) *
+                (music.tidal
+                    ? 0.54
+                    : music.spotify
+                    ? 0.45
+                    : .49),
       pinned: true,
       stretch: true,
       backgroundColor: colorScheme.surface,
@@ -499,12 +507,21 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    headerScheme.surface.withValues(alpha: 0),
-                    headerScheme.surface.withValues(alpha: 0.35),
-                    headerScheme.surface.withValues(alpha: 0.75),
-                    headerScheme.surface,
-                  ],
+                  colors: music == null
+                      ? [
+                          headerScheme.surface.withValues(alpha: 0),
+                          headerScheme.surface.withValues(alpha: 0.35),
+                          headerScheme.surface.withValues(alpha: 0.75),
+                          headerScheme.surface,
+                        ]
+                      : [
+                          Colors.black26,
+                          Colors.transparent,
+                          music.deezer
+                              ? music.highlight.withValues(alpha: .7)
+                              : Colors.black54,
+                          music.surface,
+                        ],
                   stops: const [0.0, 0.5, 0.75, 1.0],
                 ),
               ),
@@ -529,8 +546,18 @@ extension _ArtistScreenSections on _ArtistScreenState {
                           widget.artistName,
                           style: Theme.of(context).textTheme.headlineLarge
                               ?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: headerScheme.onSurface,
+                                fontWeight: music?.tidal == true
+                                    ? FontWeight.w500
+                                    : FontWeight.w800,
+                                fontSize: music == null
+                                    ? null
+                                    : music.spotify
+                                    ? 42
+                                    : 34,
+                                letterSpacing: music == null ? null : -1.3,
+                                color: music == null
+                                    ? headerScheme.onSurface
+                                    : Colors.white,
                               ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,

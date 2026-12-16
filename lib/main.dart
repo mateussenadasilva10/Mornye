@@ -26,6 +26,7 @@ import 'package:mornye/providers/media_kinds_wiring.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/providers/identity_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
@@ -270,6 +271,7 @@ void main() {
             initialSafValidationProvider.overrideWithValue(
               initialSafValidation,
             ),
+            initialIdentityProvider.overrideWithValue(AppIdentity.load(prefs)),
             initialThemeSettingsProvider.overrideWithValue(bootstrapTheme),
             initialDynamicColorsProvider.overrideWithValue(dynamicColors),
             // While the paired desktop plays in the phone's place, the

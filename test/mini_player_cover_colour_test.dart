@@ -73,7 +73,7 @@ Widget _player(
 Future<File> _writeCover(WidgetTester tester, Color color) async {
   final directory = Directory.systemTemp.createTempSync('mini-cover-');
   addTearDown(() => directory.deleteSync(recursive: true));
-  final cover = File('${directory.path}/cover.png');
+  final cover = File.fromUri(directory.uri.resolve('cover.png'));
   await tester.runAsync(() async {
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawColor(color, BlendMode.src);
@@ -119,7 +119,8 @@ void main() {
       );
       final fullProvider = coverImageProvider(
         item.artUri.toString(),
-        cacheWidth: 720,
+        // Full-bleed artwork fills 66% of this 1600 px portrait window.
+        cacheWidth: 1056,
       )!;
       final key = await fullProvider.obtainKey(ImageConfiguration.empty);
       final miniKey = await coverImageProvider(
@@ -185,7 +186,7 @@ void main() {
     );
     final key = await coverImageProvider(
       item.artUri.toString(),
-      cacheWidth: 720,
+      cacheWidth: 1056,
     )!.obtainKey(ImageConfiguration.empty);
     final cache = PaintingBinding.instance.imageCache;
     await tester.pumpWidget(_player(Stream.value(item)));

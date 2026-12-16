@@ -157,6 +157,146 @@ class _HomeQuickPlay extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
       builder: (context, constraints) {
+        final music = context.music;
+        if (music != null &&
+            songs.isNotEmpty &&
+            constraints.maxWidth < _homeQuickGridMaxWidth) {
+          final width = constraints.maxWidth - 2 * inset;
+          final half = (width - 8) / 2;
+          Widget pick(int i, {bool feature = false}) {
+            final song = songs[i];
+            final wide = feature || music.tidal || width < 300;
+            final size = feature
+                ? 136.0
+                : music.tidal
+                ? 58.0
+                : 52.0;
+            final radius = BorderRadius.circular(
+              music.spotify ? 6 : music.cardRadius,
+            );
+            final cover = _homeLibraryCover(
+              song,
+              colorScheme,
+              size,
+              (size * MediaQuery.devicePixelRatioOf(context)).round(),
+            );
+            return SizedBox(
+              key: ValueKey('home-quick-play-${song.id}'),
+              width: wide ? width : half,
+              child: Semantics(
+                button: true,
+                label: context.l10n.a11yOpenTrackByArtist(
+                  song.trackName,
+                  song.artistName,
+                ),
+                excludeSemantics: true,
+                child: ClipRRect(
+                  borderRadius: radius,
+                  child: Material(
+                    color: music.tidal
+                        ? Colors.black
+                        : colorScheme.surfaceContainer,
+                    child: InkWell(
+                      onTap: () =>
+                          _homePlayLibraryItems(context, ref, songs, i),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: music.deezer
+                              ? LinearGradient(
+                                  colors: [
+                                    i.isEven
+                                        ? const Color(0xff6b2589)
+                                        : const Color(0xff402880),
+                                    const Color(0xff261334),
+                                  ],
+                                )
+                              : null,
+                        ),
+                        child: Row(
+                          children: [
+                            if (!feature)
+                              SizedBox.square(dimension: size, child: cover),
+                            Expanded(
+                              child: Padding(
+                                padding: EdgeInsets.all(feature ? 16 : 8),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      song.trackName,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: feature
+                                            ? 21
+                                            : wide
+                                            ? 15
+                                            : 13,
+                                        fontWeight: feature
+                                            ? FontWeight.w800
+                                            : FontWeight.w600,
+                                      ),
+                                    ),
+                                    if (wide)
+                                      Text(
+                                        song.artistName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    if (feature) ...[
+                                      const SizedBox(height: 12),
+                                      const AppIcon(
+                                        Icons.play_circle_fill,
+                                        size: 36,
+                                        color: Colors.white,
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (feature)
+                              SizedBox.square(
+                                dimension: math.min(width * .43, size),
+                                child: cover,
+                              )
+                            else if (music.tidal)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 12),
+                                child: AppIcon(
+                                  Icons.play_arrow,
+                                  color: Colors.white,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }
+
+          return Padding(
+            key: const ValueKey('music-quick-play'),
+            padding: EdgeInsets.symmetric(horizontal: inset),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (var i = 0; i < songs.length; i++)
+                  pick(i, feature: i == 0 && !music.spotify),
+              ],
+            ),
+          );
+        }
         if (constraints.maxWidth >= _homeQuickGridMaxWidth) {
           return _HomeShelfSize(
             inset: inset,

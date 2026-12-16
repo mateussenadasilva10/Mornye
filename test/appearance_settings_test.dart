@@ -10,6 +10,7 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/screens/settings/appearance_settings_page.dart';
 import 'package:mornye/theme/dynamic_color_wrapper.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart'
@@ -91,6 +92,7 @@ void main() {
     WidgetTester tester,
     SharedPreferences prefs, {
     bool lowEnd = false,
+    Locale? locale,
   }) async {
     tester.view.physicalSize = const Size(390, 1000);
     tester.view.devicePixelRatio = 1;
@@ -109,7 +111,8 @@ void main() {
             theme: light,
             darkTheme: dark,
             themeMode: mode,
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            locale: locale,
+            localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const MornyeSettingsTheme(child: AppearanceSettingsPage()),
           ),
@@ -188,15 +191,64 @@ void main() {
     );
     final before = tester.state(find.byKey(const ValueKey('app-state')));
 
-    await container.read(themeProvider.notifier).setStyle(AppThemeStyle.mornye);
-    await tester.pumpAndSettle();
-    expect(tester.state(find.byKey(const ValueKey('app-state'))), before);
+    for (final style in [
+      ...AppThemeStyle.values.skip(1),
+      AppThemeStyle.material,
+    ]) {
+      await container.read(themeProvider.notifier).setStyle(style);
+      await tester.pumpAndSettle();
+      expect(
+        tester.state(find.byKey(const ValueKey('app-state'))),
+        same(before),
+      );
+      expect(loadBootstrapThemeSettings(prefs).style, style);
+    }
+  });
 
-    await container
-        .read(themeProvider.notifier)
-        .setStyle(AppThemeStyle.material);
+  testWidgets('music styles keep the previous Material choices intact', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      kThemeModeKey: 'light',
+      kUseDynamicColorKey: false,
+      kSeedColorKey: 0xff832b31,
+      kUseAmoledKey: true,
+      kMornyeAccentKey: 'purple',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final initial = loadBootstrapThemeSettings(prefs);
+    await openSettings(tester, prefs, locale: const Locale('pt', 'BR'));
+    expect(find.text('Estilo do aplicativo'), findsWidgets);
+    ThemeData current() =>
+        Theme.of(tester.element(find.byType(AppearanceSettingsPage)));
+    final original = current().colorScheme;
+    for (final style in [
+      AppThemeStyle.spotify,
+      AppThemeStyle.tidal,
+      AppThemeStyle.deezer,
+    ]) {
+      await tester.tap(find.text(style.label));
+      await tester.pumpAndSettle();
+      expect(current().brightness, Brightness.dark);
+      expect(current().extension<MusicTheme>()?.style, style);
+      expect(loadBootstrapThemeSettings(prefs), initial.copyWith(style: style));
+      expect(
+        find.text(
+          tester
+              .element(find.byType(AppearanceSettingsPage))
+              .l10n
+              .appearanceAmoledDark,
+        ),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('mornye-glass-outlines')), findsNothing);
+      expect(tester.takeException(), isNull);
+    }
+    await tester.tap(find.text('Material'));
     await tester.pumpAndSettle();
-    expect(tester.state(find.byKey(const ValueKey('app-state'))), before);
+    expect(current().colorScheme, original);
+    expect(current().extension<MusicTheme>(), isNull);
+    expect(loadBootstrapThemeSettings(prefs), initial);
   });
 
   testWidgets('the Mornye style preview titles its page as a real page does', (
@@ -552,6 +604,9 @@ void main() {
 
       final styleRow = await left('Material');
       // A style is chosen in place: one check, and no arrow on the other.
+      for (final name in ['Spotify', 'TIDAL', 'Deezer']) {
+        expect(find.text(name), findsOneWidget);
+      }
       for (final name in ['Material', 'Mornye']) {
         final row = find.ancestor(
           of: find.text(name),

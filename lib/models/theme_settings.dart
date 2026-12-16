@@ -40,7 +40,26 @@ double normalizeMornyeGlassClarity(num? value) =>
     ? value.toDouble().clamp(0.0, 1.0)
     : kDefaultMornyeGlassClarity;
 
-enum AppThemeStyle { material, mornye }
+/// Names are stable preference and backup IDs. Labels can change independently.
+enum AppThemeStyle {
+  material('Material', Icons.palette_outlined),
+  mornye('Mornye', Icons.music_note_outlined),
+  spotify('Spotify', Icons.waves),
+  tidal('TIDAL', Icons.graphic_eq),
+  deezer('Deezer', Icons.equalizer);
+
+  const AppThemeStyle(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  static AppThemeStyle? tryParse(Object? value) {
+    for (final style in values) {
+      if (style.name == value) return style;
+    }
+    return null;
+  }
+}
 
 enum MornyeAccent { red, orange, green, teal, blue, purple, pink }
 
@@ -57,8 +76,8 @@ AppThemeStyle defaultAppThemeStyle() =>
     ? AppThemeStyle.mornye
     : AppThemeStyle.material;
 
-AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values
-    .firstWhere((style) => style.name == value, orElse: defaultAppThemeStyle);
+AppThemeStyle themeStyleFromString(Object? value) =>
+    AppThemeStyle.tryParse(value) ?? defaultAppThemeStyle();
 
 /// Fallback seed when dynamic color and a custom seed are unavailable.
 const int kDefaultSeedColor = 0xFF1DB954;
@@ -161,7 +180,7 @@ class ThemeSettings {
       useDynamicColor: json[kUseDynamicColorKey] as bool? ?? true,
       seedColorValue: json[kSeedColorKey] as int? ?? kDefaultSeedColor,
       useAmoled: json[kUseAmoledKey] as bool? ?? false,
-      style: themeStyleFromString(json[kThemeStyleKey] as String?),
+      style: themeStyleFromString(json[kThemeStyleKey]),
       mornyeAccent: mornyeAccentFromString(json[kMornyeAccentKey] as String?),
       useSystemFont: json[kUseSystemFontKey] as bool? ?? false,
       customFontId: json[kCustomFontIdKey] as String? ?? '',

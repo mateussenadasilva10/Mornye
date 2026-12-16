@@ -226,6 +226,13 @@ void main() {
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)));
     final catalog = SettingsSearchCatalog(l10n);
+    for (final name in ['Spotify', 'TIDAL', 'Deezer']) {
+      final result = catalog.appearance.singleWhere(
+        (entry) => entry.title == name,
+      );
+      expect(result.matches(SettingsSearchQuery(name.toLowerCase())), isTrue);
+      expect(result.targetLabel, name);
+    }
     Set<String> titles(List<SettingsSearchEntry> entries) => {
       for (final entry in entries) entry.title,
     };

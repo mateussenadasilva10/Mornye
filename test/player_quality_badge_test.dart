@@ -12,6 +12,8 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/lossless_mark.dart';
@@ -29,6 +31,7 @@ void main() {
     required Map<String, dynamic> file,
     required String mode,
     required bool mornye,
+    MusicTheme? music,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final metadata = PlayerMetadataController(
@@ -47,7 +50,9 @@ void main() {
     );
     final preview = PlaybackSeekPreview();
     addTearDown(preview.dispose);
-    final theme = mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark();
+    final theme =
+        music?.build(useSystemFont: false) ??
+        (mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark());
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -80,6 +85,35 @@ void main() {
   const opus = {'format': 'opus', 'sample_rate': 48000, 'bitrate': 375};
   const cd = {'format': 'flac', 'bit_depth': 16, 'sample_rate': 44100};
   const hiRes = {'format': 'flac', 'bit_depth': 24, 'sample_rate': 96000};
+
+  testWidgets('TIDAL displays only the audio information read from the file', (
+    tester,
+  ) async {
+    for (final file in [hiRes, cd, opus, <String, dynamic>{}]) {
+      await pumpControls(
+        tester,
+        file: file,
+        mode: AppSettings.libraryQualityLabelSimple,
+        mornye: false,
+        music: AppThemeStyle.tidal.musicTheme,
+      );
+      expect(
+        find.text('Hi-Res'),
+        file == hiRes ? findsOneWidget : findsNothing,
+      );
+      expect(
+        find.textContaining('FLAC'),
+        file == hiRes || file == cd ? findsOneWidget : findsNothing,
+      );
+      if (file == hiRes) {
+        expect(find.textContaining('24-bit'), findsOneWidget);
+        expect(find.textContaining('96 kHz'), findsOneWidget);
+      }
+      if (file == cd) expect(find.textContaining('44.1 kHz'), findsOneWidget);
+      if (file.isEmpty) expect(find.textContaining('kHz'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
 
   testWidgets('Mornye names a lossless tier in a plate, whatever the label '
       'mode', (tester) async {

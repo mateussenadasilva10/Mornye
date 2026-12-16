@@ -27,6 +27,8 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -123,6 +125,7 @@ Future<void> _open(
   List<UnifiedLibraryItem>? songs,
   AppSettings settings = _noFeed,
   bool mornye = false,
+  MusicTheme? music,
   bool player = true,
   bool saved = true,
   bool desktop = false,
@@ -150,7 +153,9 @@ Future<void> _open(
         ...overrides,
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+        theme:
+            music?.build(useSystemFont: false) ??
+            (mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: page,
@@ -168,6 +173,43 @@ Rect _box(WidgetTester tester, int index) =>
     tester.getRect(find.byKey(ValueKey('home-quick-play-local_Quick $index')));
 
 void main() {
+  for (final style in [
+    AppThemeStyle.spotify,
+    AppThemeStyle.tidal,
+    AppThemeStyle.deezer,
+  ]) {
+    testWidgets('$style arranges real picks and preserves the queue', (
+      tester,
+    ) async {
+      final player = _PlaybackRecorder();
+      await _open(
+        tester,
+        _home,
+        music: style.musicTheme,
+        overrides: [playbackProvider.overrideWith(() => player)],
+      );
+      expect(find.byKey(const ValueKey('music-quick-play')), findsOneWidget);
+      final first = _box(tester, 1);
+      final second = _box(tester, 2);
+      final third = _box(tester, 3);
+      if (style == AppThemeStyle.spotify) {
+        expect(first.top, second.top);
+        expect(first.right, lessThan(second.left));
+      } else {
+        expect(first.height, greaterThan(second.height));
+        expect(second.top == third.top, style == AppThemeStyle.deezer);
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('home-quick-play-local_Quick 5')),
+      );
+      await _settle(tester);
+      expect(player.starts, [4]);
+      expect(player.queues.single, [
+        for (var i = 1; i <= 9; i++) '/music/Quick $i.flac',
+      ]);
+      expect(tester.takeException(), isNull);
+    });
+  }
   group('the day\'s stretches', () {
     test('a small Library is read whole', () {
       expect(homeQuickSongStretches(0, '2026-11-23'), [(offset: 0, limit: 90)]);

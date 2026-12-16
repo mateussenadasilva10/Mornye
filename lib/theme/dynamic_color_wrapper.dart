@@ -6,6 +6,7 @@ import 'package:mornye/providers/custom_font_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 
 class DynamicColorWrapper extends ConsumerWidget {
@@ -107,12 +108,21 @@ class DynamicColorWrapper extends ConsumerWidget {
       customFontFamilyProvider.select((font) => font.asData?.value),
     );
 
-    // Both styles build below the same _DynamicColorBuilder. Switching styles
+    // All styles build below the same _DynamicColorBuilder. Switching styles
     // must update the app in place: a different parent remounted the whole
     // app, losing its state and briefly mounting a second macOS menu bar.
     return _DynamicColorBuilder(
       colors: ref.watch(initialDynamicColorsProvider),
       builder: (lightDynamic, darkDynamic) {
+        final music = themeSettings.style.musicTheme;
+        if (music != null) {
+          final theme = music.build(
+            useSystemFont: themeSettings.useSystemFont,
+            fontFamily: fontFamily,
+          );
+          // Keep the user's brightness choice for Material and Mornye.
+          return builder(theme, theme, ThemeMode.dark);
+        }
         if (themeSettings.style == AppThemeStyle.mornye) {
           return builder(
             MornyeTheme.build(

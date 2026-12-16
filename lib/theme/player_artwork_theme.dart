@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 
@@ -219,15 +220,27 @@ class _PlayerArtworkThemeState extends State<PlayerArtworkTheme>
       base.colorScheme.surface == Colors.black;
 
   /// The scheme a move goes to, shared by [_moveTo] and [_themeFor].
-  static ColorScheme _targetFor(ThemeData base, ColorScheme? artwork) =>
-      artwork == null
-      ? base.colorScheme
-      : _isAmoled(base)
-      ? artwork.copyWith(
-          surface: Colors.black,
-          surfaceContainerLowest: Colors.black,
-        )
-      : artwork;
+  static ColorScheme _targetFor(ThemeData base, ColorScheme? artwork) {
+    final music = base.extension<MusicTheme>();
+    if (artwork == null) return base.colorScheme;
+    if (music != null) {
+      // The art tints the backdrop, never the play button or the text.
+      if (!music.spotify) return base.colorScheme;
+      return base.colorScheme.copyWith(
+        surfaceContainerHighest: Color.lerp(
+          music.surface,
+          artwork.primary,
+          .38,
+        ),
+      );
+    }
+    return _isAmoled(base)
+        ? artwork.copyWith(
+            surface: Colors.black,
+            surfaceContainerLowest: Colors.black,
+          )
+        : artwork;
+  }
 
   ThemeData _themeFor(ThemeData base) {
     final target = _targetFor(base, _artwork);

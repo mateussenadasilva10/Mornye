@@ -14,6 +14,8 @@ import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/models/theme_settings.dart';
+import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/history_database.dart';
@@ -28,6 +30,28 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 
 /// Reads a provider, as `WidgetRef.read` and `ProviderContainer.read` do.
 typedef BackupProviderReader = T Function<T>(ProviderListenable<T> provider);
+
+/// Keep device-specific fonts, colors and accessibility settings local.
+@visibleForTesting
+Map<String, dynamic> exportSettingsBackup(BackupProviderReader read) => {
+  ...read(settingsProvider).toJson(),
+  kThemeStyleKey: read(themeProvider).style.name,
+};
+
+@visibleForTesting
+Future<void> restoreSettingsBackup(
+  BackupProviderReader read,
+  Map<String, dynamic> settings,
+) async {
+  final appSettings = Map<String, dynamic>.of(settings);
+  final style = AppThemeStyle.tryParse(appSettings.remove(kThemeStyleKey));
+  final themes = read(themeProvider.notifier);
+  if (appSettings.isNotEmpty) {
+    await read(settingsProvider.notifier).restoreFromBackup(appSettings);
+  }
+  // Older backups have no style. Unknown future styles are also ignored.
+  if (style != null) await themes.setStyle(style);
+}
 
 /// The live radio lists, followed shows and audiobook folders for a backup,
 /// each under its own key of the backup's data.
@@ -114,9 +138,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
     final l10n = context.l10n;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final settings = _includeSettings
-          ? ref.read(settingsProvider).toJson()
-          : null;
+      final settings = _includeSettings ? exportSettingsBackup(ref.read) : null;
       String? collectionsJson;
       var covers = <String, Map<String, String>>{};
       if (_includeCollections) {
@@ -235,9 +257,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
         replacedAny = true;
       }
       if (bundle.hasSettings) {
-        await ref
-            .read(settingsProvider.notifier)
-            .restoreFromBackup(bundle.settings!);
+        await restoreSettingsBackup(ref.read, bundle.settings!);
         replacedAny = true;
       }
       if (bundle.hasHistory) {

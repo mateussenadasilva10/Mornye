@@ -95,7 +95,7 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
     useDynamicColor: prefs.getBool(kUseDynamicColorKey) ?? true,
     seedColorValue: prefs.getInt(kSeedColorKey) ?? kDefaultSeedColor,
     useAmoled: prefs.getBool(kUseAmoledKey) ?? false,
-    style: themeStyleFromString(prefs.getString(kThemeStyleKey)),
+    style: themeStyleFromString(prefs.get(kThemeStyleKey)),
     mornyeAccent: _loadMornyeAccent(prefs),
     useSystemFont: prefs.getBool(kUseSystemFontKey) ?? false,
     customFontId: prefs.getString(kCustomFontIdKey) ?? '',

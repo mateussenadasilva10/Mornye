@@ -12,6 +12,8 @@ import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/music_style_choices.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -53,19 +55,15 @@ class AppearanceSettingsPage extends ConsumerWidget {
             ...settingsSectionSlivers(
               title: context.l10n.appearanceStyle,
               children: [
-                for (final style in AppThemeStyle.values)
-                  // The standard row, so the pair lines up with every other
-                  // Settings row.
+                for (final style in AppThemeStyle.values.where(
+                  (s) => s.musicTheme == null,
+                ))
                   SettingsItem(
-                    title: style == AppThemeStyle.mornye
-                        ? 'Mornye'
-                        : 'Material',
+                    title: style.label,
                     titleTrailing: style == AppThemeStyle.mornye
                         ? const BetaBadge()
                         : null,
-                    icon: style == AppThemeStyle.mornye
-                        ? Icons.music_note_outlined
-                        : Icons.palette_outlined,
+                    icon: style.icon,
                     trailing: SettingsChoiceMark(
                       selected: themeSettings.style == style,
                       icon: Icons.check_circle,
@@ -73,9 +71,21 @@ class AppearanceSettingsPage extends ConsumerWidget {
                     selected: themeSettings.style == style,
                     onTap: () =>
                         ref.read(themeProvider.notifier).setStyle(style),
-                    showDivider: style != AppThemeStyle.values.last,
+                    showDivider: style == AppThemeStyle.material,
                   ),
               ],
+            ),
+
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 12 + wideListInset(context),
+                ),
+                child: MusicStyleChoices(
+                  selected: themeSettings.style,
+                  onSelect: ref.read(themeProvider.notifier).setStyle,
+                ),
+              ),
             ),
 
             // The preview draws a phone's tab bar, which the desktop window
@@ -114,7 +124,7 @@ class AppearanceSettingsPage extends ConsumerWidget {
                   ),
                 ],
               )
-            else ...[
+            else if (themeSettings.style == AppThemeStyle.material) ...[
               ...settingsSectionSlivers(
                 title: context.l10n.sectionColor,
                 children: [
@@ -148,31 +158,32 @@ class AppearanceSettingsPage extends ConsumerWidget {
                 ),
             ],
 
-            ...settingsSectionSlivers(
-              title: context.l10n.sectionTheme,
-              connected: true,
-              children: [
-                _ThemeModeSelector(
-                  currentMode: themeSettings.themeMode,
-                  onChanged: (mode) =>
-                      ref.read(themeProvider.notifier).setThemeMode(mode),
-                ),
-                // Mornye phones are black in the dark already; a Mornye
-                // computer is graphite unless this is on.
-                if ((themeSettings.style == AppThemeStyle.material ||
-                        isDesktopPlatform) &&
-                    Theme.of(context).brightness == Brightness.dark)
-                  SettingsSwitchItem(
-                    icon: Icons.brightness_2,
-                    title: context.l10n.appearanceAmoledDark,
-                    subtitle: context.l10n.appearanceAmoledDarkSubtitle,
-                    value: themeSettings.useAmoled,
-                    onChanged: (value) =>
-                        ref.read(themeProvider.notifier).setUseAmoled(value),
-                    showDivider: false,
+            if (themeSettings.style.musicTheme == null)
+              ...settingsSectionSlivers(
+                title: context.l10n.sectionTheme,
+                connected: true,
+                children: [
+                  _ThemeModeSelector(
+                    currentMode: themeSettings.themeMode,
+                    onChanged: (mode) =>
+                        ref.read(themeProvider.notifier).setThemeMode(mode),
                   ),
-              ],
-            ),
+                  // Mornye phones are black in the dark already; a Mornye
+                  // computer is graphite unless this is on.
+                  if ((themeSettings.style == AppThemeStyle.material ||
+                          isDesktopPlatform) &&
+                      Theme.of(context).brightness == Brightness.dark)
+                    SettingsSwitchItem(
+                      icon: Icons.brightness_2,
+                      title: context.l10n.appearanceAmoledDark,
+                      subtitle: context.l10n.appearanceAmoledDarkSubtitle,
+                      value: themeSettings.useAmoled,
+                      onChanged: (value) =>
+                          ref.read(themeProvider.notifier).setUseAmoled(value),
+                      showDivider: false,
+                    ),
+                ],
+              ),
 
             SliverToBoxAdapter(
               child: SettingsGroup(

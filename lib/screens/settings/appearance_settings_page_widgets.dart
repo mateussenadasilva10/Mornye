@@ -5,6 +5,80 @@ class _ThemePreviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final music = Theme.of(context).extension<MusicTheme>();
+    if (music != null) {
+      return ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: music.gradient,
+            borderRadius: BorderRadius.circular(music.cardRadius),
+            border: Border.all(color: Colors.white12),
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(music.coverRadius),
+                child: CustomPaint(
+                  size: const Size.square(82),
+                  painter: MusicCoverPreview(music),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.l10n.nowPlayingTitle.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                    const Text(
+                      'Mornye PT-BR',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const AppIcon(
+                          Icons.skip_previous,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                        const SizedBox(width: 10),
+                        AppIcon(
+                          Icons.play_circle_fill,
+                          color: music.playFill,
+                          size: 34,
+                        ),
+                        const SizedBox(width: 10),
+                        const AppIcon(
+                          Icons.skip_next,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     if (context.isMornye) {
       return ExcludeSemantics(

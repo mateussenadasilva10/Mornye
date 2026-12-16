@@ -11,6 +11,8 @@ import 'package:mornye/widgets/tv_navigation.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/music_navigation.dart';
 import 'package:mornye/widgets/app_switch.dart';
 import 'package:mornye/widgets/app_checkbox.dart';
 import 'package:mornye/widgets/app_content_card.dart';
@@ -1371,6 +1373,16 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   Widget _buildHeaderSliver({required String? greeting}) {
+    if (context.music != null && !isDesktopPlatform) {
+      return MusicHeader(
+        title: widget.mode == HomeTabMode.search
+            ? context.l10n.mornyeSearch
+            : greeting ?? context.l10n.homeTitle,
+        home: _showsHome,
+        inset: homeContentInset(context),
+        actions: const [HomeProfileButton()],
+      );
+    }
     return AppSliverHeader.tabRoot(
       alignToContent: true,
       contentInset: homeContentInset(context),

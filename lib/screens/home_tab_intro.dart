@@ -1641,7 +1641,7 @@ class _HomeShelfTile extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final size = this.size ?? _homeShelfCoverSizeOf(context);
-    final radius = _homeShelfRadiusOf(context);
+    final radius = context.music?.coverRadius ?? _homeShelfRadiusOf(context);
     // Mornye captions a cover in small regular type on every device; only
     // its desktop also sets the shelf's heading smaller.
     final compactText = context.isMornye;
@@ -3199,8 +3199,70 @@ class _HomeShortcutTile extends StatelessWidget {
     );
     final BorderRadius radius;
     final Widget content;
+    final music = context.music;
     switch (layout) {
       case _HomeShortcutsLayout.grid:
+        if (music != null) {
+          radius = BorderRadius.circular(music.spotify ? 7 : music.cardRadius);
+          final colors = const [
+            Color(0xffb73253),
+            Color(0xff6935bc),
+            Color(0xff4143ae),
+            Color(0xff00706f),
+          ];
+          final tint = colors[position.index % colors.length];
+          content = Ink(
+            decoration: BoxDecoration(
+              color: music.tidal
+                  ? const Color(0xff141414)
+                  : const Color(0xff242424),
+              gradient: music.deezer
+                  ? LinearGradient(
+                      colors: [tint, Color.lerp(tint, music.surface, .44)!],
+                    )
+                  : null,
+              border: music.tidal ? Border.all(color: Colors.white12) : null,
+              borderRadius: radius,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 58),
+              child: Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 44,
+                    child: Center(
+                      child:
+                          leading ??
+                          AppIcon(
+                            icon,
+                            size: 23,
+                            color: music.spotify
+                                ? music.selected
+                                : Colors.white,
+                          ),
+                    ),
+                  ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.only(end: 8),
+                      child: Text(
+                        label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          break;
+        }
         radius = BorderRadius.circular(24);
         content = Padding(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 16),

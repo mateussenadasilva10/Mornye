@@ -9,6 +9,8 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/theme/app_motion.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/mornye_player_favorite_button.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/widgets/player_artwork.dart';
@@ -105,16 +107,18 @@ class MaterialPlayerLayout extends StatelessWidget {
                           const AppMotionSpec(Duration.zero, Curves.linear),
                         );
                         return AnimatedScale(
-                          scale: resting ? 0.9 : 1,
+                          scale: context.music == null && resting ? 0.9 : 1,
                           duration: motion.duration,
                           curve: motion.curve,
                           child: TweenAnimationBuilder<double>(
                             // The small cover of a short window keeps a
                             // corner in proportion.
                             tween: Tween(
-                              end: artSize < 96
-                                  ? (resting ? 16 : 12)
-                                  : (resting ? 40 : 20),
+                              end:
+                                  context.music?.coverRadius ??
+                                  (artSize < 96
+                                      ? (resting ? 16 : 12)
+                                      : (resting ? 40 : 20)),
                             ),
                             duration: motion.duration,
                             curve: motion.curve,
@@ -166,7 +170,10 @@ class MaterialPlayerLayout extends StatelessWidget {
                         MediaQuery.sizeOf(context),
                         userScale: AdaptiveUiScale.userOf(context),
                       ),
-                      math.min(area.maxWidth - 64, area.maxHeight - 24),
+                      math.min(
+                        area.maxWidth - (context.music == null ? 64 : 40),
+                        area.maxHeight - (context.music == null ? 24 : 8),
+                      ),
                     ),
                   ) *
                   ref.watch(settingsProvider.select((s) => s.playerCoverSize)),
@@ -421,10 +428,11 @@ class MaterialPlayerLayout extends StatelessWidget {
       ),
     );
     final kind = mediaKindOf(mediaItem);
+    final music = context.music;
     return [
       if (showMetadata) ...[
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 28),
+          padding: EdgeInsets.symmetric(horizontal: music == null ? 28 : 22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -455,7 +463,12 @@ class MaterialPlayerLayout extends StatelessWidget {
                                               context,
                                             ).textTheme.headlineSmall)
                                       ?.copyWith(
-                                        fontWeight: FontWeight.bold,
+                                        fontWeight: music?.deezer == true
+                                            ? FontWeight.w800
+                                            : FontWeight.bold,
+                                        letterSpacing: music == null
+                                            ? null
+                                            : -.6,
                                         color: colorScheme.onSurface,
                                       ),
                               textAlign: TextAlign.start,
@@ -505,6 +518,11 @@ class MaterialPlayerLayout extends StatelessWidget {
                           ],
                         ),
                       ),
+                      if (music != null && kind.isSong)
+                        MornyePlayerFavoriteButton(
+                          mediaItem: mediaItem,
+                          color: music.selected,
+                        ),
                     ],
                   ),
                 ),
@@ -526,7 +544,13 @@ class MaterialPlayerLayout extends StatelessWidget {
             ],
           ),
         ),
-        SizedBox(height: compact ? 12 : 24),
+        SizedBox(
+          height: music != null
+              ? 6
+              : compact
+              ? 12
+              : 24,
+        ),
       ],
       if (showControls) ...[
         PlayerPlaybackControls(
@@ -537,8 +561,8 @@ class MaterialPlayerLayout extends StatelessWidget {
           colorScheme: colorScheme,
           metadata: metadata,
           compact: compact,
-          // The footer's toolbar holds shuffle and repeat.
-          showPlaybackModes: false,
+          // Music styles place shuffle and repeat beside play.
+          showPlaybackModes: music != null,
           kind: kind,
         ),
         if (showVolume)

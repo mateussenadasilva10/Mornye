@@ -21,6 +21,8 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/music_navigation.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -1321,7 +1323,18 @@ class _QueueTabState extends ConsumerState<QueueTab> {
               key: _libraryScrollKey,
               controller: _libraryScrollController,
               headerSliverBuilder: (context, innerBoxIsScrolled) => [
-                if (widget.librarySection == null)
+                if (widget.librarySection == null &&
+                    context.music != null &&
+                    !isDesktopPlatform)
+                  MusicHeader(
+                    title: context.l10n.navLibrary,
+                    inset: listInset,
+                    actions: [
+                      if (showSearchField) _buildSearchAction(),
+                      const OpenAudioButton(),
+                    ],
+                  )
+                else if (widget.librarySection == null)
                   AppSliverHeader.tabRoot(
                     title: context.l10n.navLibrary,
                     alignToContent: true,

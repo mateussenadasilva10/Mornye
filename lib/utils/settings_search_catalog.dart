@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -103,6 +104,12 @@ class SettingsSearchCatalog {
          builtInPlayer,
          {l10n.homeContinueListening},
          [
+           for (final style in AppThemeStyle.values)
+             SettingsSearchEntry(
+               icon: style.icon,
+               title: style.label,
+               keywords: [l10n.appearanceStyle, l10n.sectionTheme],
+             ),
            SettingsSearchEntry(
              icon: Icons.rounded_corner,
              title: l10n.appearanceGlassOutlines,

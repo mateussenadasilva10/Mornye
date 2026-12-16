@@ -13,6 +13,7 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/string_utils.dart';
@@ -102,6 +103,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
     // Mornye's desktop player keeps a compact transport, with shuffle
     // and repeat at the timeline's ends; its phone player has them in the queue.
     final desktopMornye = mornye && edgeAligned;
+    final music = context.music;
     final showModes =
         kind.isSong && showPlaybackModes && (!mornye || edgeAligned);
     final skipSize = desktopMornye ? 30.0 : 40.0;
@@ -159,7 +161,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         children: [
                           SliderTheme(
                             data: SliderThemeData(
-                              trackHeight: 4,
+                              trackHeight: music == null ? 4 : 3,
                               activeTrackColor: mornye
                                   ? colorScheme.onSurface
                                   : colorScheme.primary,
@@ -175,8 +177,8 @@ class PlayerPlaybackControls extends ConsumerWidget {
                                   : colorScheme.primary,
                               // A 7dp thumb was hard to grab; 10dp with a 24dp overlay
                               // gives the drag gesture a full-size target.
-                              thumbShape: const RoundSliderThumbShape(
-                                enabledThumbRadius: 10,
+                              thumbShape: RoundSliderThumbShape(
+                                enabledThumbRadius: music == null ? 10 : 6,
                               ),
                               overlayShape: const RoundSliderOverlayShape(
                                 overlayRadius: 24,
@@ -315,7 +317,80 @@ class PlayerPlaybackControls extends ConsumerWidget {
           // The reference app sets previous and next 87 pt either side of
           // play, whatever the timeline's width, with the modes' glyphs
           // 5 pt inside its ends.
-          if (desktopMornye && showModes && !spoken)
+          if (music != null && kind.isSong)
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final diameter = compact || constraints.maxWidth < 320
+                    ? 54.0
+                    : music.tidal
+                    ? 68.0
+                    : 72.0;
+                final row = Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    if (showModes)
+                      PlayerPlaybackModeButton(
+                        mode: PlayerPlaybackMode.shuffle,
+                        colorScheme: colorScheme,
+                      ),
+                    AppIconButton(
+                      tooltip: previousTooltip,
+                      iconSize: 34,
+                      color: Colors.white,
+                      icon: const AppIcon(Icons.skip_previous),
+                      onPressed: controller.previous,
+                    ),
+                    SizedBox.square(
+                      dimension: diameter,
+                      child: AppIconButton(
+                        key: const ValueKey('music-play-pause'),
+                        tooltip: isPlaying
+                            ? l10n.actionPause
+                            : l10n.tooltipPlay,
+                        iconSize: diameter * .56,
+                        style: IconButton.styleFrom(
+                          shape: const CircleBorder(),
+                          backgroundColor: music.playFill,
+                          disabledBackgroundColor: music.playFill,
+                          foregroundColor: Colors.black,
+                        ),
+                        icon: isLoading
+                            ? const AppLoadingIndicator(
+                                size: 22,
+                                color: Colors.black,
+                              )
+                            : AppIcon(
+                                isPlaying ? Icons.pause : Icons.play_arrow,
+                              ),
+                        onPressed: isLoading
+                            ? null
+                            : () => controller.togglePlayPause(isPlaying),
+                      ),
+                    ),
+                    AppIconButton(
+                      tooltip: nextTooltip,
+                      iconSize: 34,
+                      color: Colors.white,
+                      icon: const AppIcon(Icons.skip_next),
+                      onPressed: controller.next,
+                    ),
+                    if (showModes)
+                      PlayerPlaybackModeButton(
+                        mode: PlayerPlaybackMode.repeat,
+                        colorScheme: colorScheme,
+                      ),
+                  ],
+                );
+                final minimum = diameter + (showModes ? 208 : 104);
+                return constraints.maxWidth >= minimum
+                    ? row
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(width: minimum, child: row),
+                      );
+              },
+            )
+          else if (desktopMornye && showModes && !spoken)
             // The buttons' glyphs hang from their top padding, so the row
             // moves up rather than shrinking.
             Transform.translate(
@@ -718,6 +793,18 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
       mode,
     );
     final onPressed = enabled ? toggle : null;
+    final music = context.music;
+    if (music != null) {
+      return Semantics(
+        toggled: selected,
+        child: AppIconButton(
+          color: selected ? music.selected : Colors.white70,
+          tooltip: tooltip,
+          icon: AppIcon(icon),
+          onPressed: onPressed,
+        ),
+      );
+    }
     if (context.isMornye) {
       // Plain over the player's backdrop; a fill marks the active mode, as
       // on the capsule.
@@ -941,13 +1028,22 @@ class _QualityBadge extends ConsumerWidget {
     // info sheet. Any other format keeps its figures.
     final word = metadata.simpleQualityLabel;
     final tier = word == simpleQualityLossless || word == simpleQualityHiRes;
-    final text = mornye && tier
+    final tidal = context.music?.tidal == true;
+    final text = tidal
+        ? metadata.qualityLabel
+        : mornye && tier
         ? playerQualityBadgeLabel(word)
         : simple
         ? word
         : metadata.qualityLabel;
     if (text == null || text.isEmpty) return const SizedBox.shrink();
-    final radius = BorderRadius.circular(mornye ? 6 : 20);
+    final radius = BorderRadius.circular(
+      tidal
+          ? 5
+          : mornye
+          ? 6
+          : 20,
+    );
     final badge = Container(
       padding: EdgeInsets.symmetric(
         horizontal: plain
@@ -962,7 +1058,12 @@ class _QualityBadge extends ConsumerWidget {
             : 5,
       ),
       decoration: BoxDecoration(
-        color: plain
+        border: tidal
+            ? Border.all(color: tier ? const Color(0xffdbbe82) : Colors.white38)
+            : null,
+        color: tidal
+            ? Colors.black
+            : plain
             ? null
             : mornye
             ? colorScheme.onSurface.withValues(alpha: 0.10)
@@ -972,7 +1073,16 @@ class _QualityBadge extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (mornye && tier)
+          if (tidal && tier)
+            Text(
+              word!,
+              style: const TextStyle(
+                fontSize: 10,
+                color: Color(0xffedcf94),
+                fontWeight: FontWeight.bold,
+              ),
+            )
+          else if (mornye && tier)
             LosslessMark(
               size: plain ? 10 : 11,
               color: colorScheme.onSurfaceVariant,
@@ -987,7 +1097,7 @@ class _QualityBadge extends ConsumerWidget {
           Flexible(
             child: Text(
               text,
-              maxLines: 1,
+              maxLines: tidal ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 fontSize: plain ? 10 : 12,

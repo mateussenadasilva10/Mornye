@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
@@ -15,6 +17,7 @@ import 'package:mornye/providers/system_volume_provider.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
@@ -57,8 +60,9 @@ class _Collections extends LibraryCollectionsNotifier {
   LibraryCollectionsState build() => LibraryCollectionsState(isLoaded: true);
 }
 
-const _coverA = '/covers/a.jpg';
-const _coverB = '/covers/b.jpg';
+// Match the native absolute paths returned when a MediaItem URI is decoded.
+final _coverA = Platform.isWindows ? r'C:\covers\a.jpg' : '/covers/a.jpg';
+final _coverB = Platform.isWindows ? r'C:\covers\b.jpg' : '/covers/b.jpg';
 
 ColorScheme _seeded(Color seed, [Brightness brightness = Brightness.light]) =>
     ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
@@ -83,7 +87,10 @@ void main() {
     expect(coverImageSource(_coverA), _coverA);
     expect(coverImageSource('content://media/cover'), isNull);
     expect(coverImageSource('network://connection/cover.jpg'), isNull);
-    expect(coverImageSource('file://host/covers/a.jpg'), isNull);
+    expect(
+      coverImageSource('file://host/covers/a.jpg'),
+      Platform.isWindows ? r'\\host\covers\a.jpg' : null,
+    );
     expect(coverImageSource('covers/a.jpg'), isNull);
     expect(coverImageSource(null), isNull);
   });
@@ -392,6 +399,27 @@ void main() {
       });
     });
 
+    testWidgets(
+      'a local artwork scheme preserves music style and TIDAL black',
+      (tester) async {
+        palette.cached[_coverA] = _seeded(Colors.orange, Brightness.dark);
+        for (final style in [
+          AppThemeStyle.spotify,
+          AppThemeStyle.tidal,
+          AppThemeStyle.deezer,
+        ]) {
+          final theme = style.musicTheme!.build(useSystemFont: false);
+          await tester.pumpWidget(host(_coverA, theme));
+          await tester.pumpAndSettle();
+          final local = Theme.of(tester.element(find.byKey(probe)));
+          expect(local.extension<MusicTheme>()?.style, style);
+          if (style == AppThemeStyle.tidal) {
+            expect(local.colorScheme.surface, Colors.black);
+          }
+        }
+      },
+    );
+
     testWidgets('AMOLED keeps the page background pure black', (tester) async {
       final amoled = _seeded(
         Colors.purple,
@@ -441,6 +469,7 @@ void main() {
     Widget app(
       Widget home, {
       required bool mornye,
+      MusicTheme? music,
       Stream<MediaItem?>? items,
     }) => ProviderScope(
       overrides: [
@@ -469,7 +498,9 @@ void main() {
         playQueueProvider.overrideWith((ref) => Stream.value(const [])),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme:
+            music?.build(useSystemFont: false) ??
+            (mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -587,10 +618,10 @@ void main() {
       palette.cached[_coverB] = _seeded(Colors.purple);
       await tester.pumpWidget(
         app(
-          const Scaffold(
+          Scaffold(
             bottomNavigationBar: PlayerArtworkTheme(
               artUri: _coverB,
-              child: MiniPlayer(),
+              child: const MiniPlayer(),
             ),
           ),
           mornye: false,
@@ -668,6 +699,50 @@ void main() {
         expect(mini(), target);
       }
     });
+
+    for (final style in [
+      AppThemeStyle.spotify,
+      AppThemeStyle.tidal,
+      AppThemeStyle.deezer,
+    ]) {
+      testWidgets('$style mini player and portrait controls', (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final music = style.musicTheme!;
+        palette.cached[_coverA] = _seeded(Colors.orange, Brightness.dark);
+        await tester.pumpWidget(
+          app(
+            const Scaffold(bottomNavigationBar: MiniPlayer()),
+            mornye: false,
+            music: music,
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('music-mini-toggle')), findsOneWidget);
+        expect(find.byType(ExpressivePlaybackTransport), findsNothing);
+        expect(find.text('Song'), findsOneWidget);
+        await tester.pumpWidget(
+          app(const NowPlayingScreen(), mornye: false, music: music),
+        );
+        ProviderScope.containerOf(
+          tester.element(find.byType(NowPlayingScreen)),
+        ).read(settingsProvider.notifier).setPlayerCoverStyle('default');
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(
+          find.byKey(const ValueKey('music-player-backdrop')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const ValueKey('music-play-pause')), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('music-lyrics-toggle')),
+          findsOneWidget,
+        );
+        expect(find.byType(ExpressivePlaybackTransport), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('the Material full player takes the cover scheme', (
       tester,

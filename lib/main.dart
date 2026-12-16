@@ -247,7 +247,7 @@ void main() {
       await orientation;
       // Usually answered by now, so the first frame has the final theme. Only
       // a Material theme with dynamic color uses the answer.
-      if (bootstrapTheme.style != AppThemeStyle.mornye &&
+      if (bootstrapTheme.style == AppThemeStyle.material &&
           bootstrapTheme.useDynamicColor) {
         await dynamicColors.settle(const Duration(milliseconds: 100));
       }

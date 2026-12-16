@@ -69,6 +69,8 @@ import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/music_navigation.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
@@ -1644,6 +1646,23 @@ class _MainShellState extends ConsumerState<MainShell>
                           ),
                   ),
                 ),
+              ),
+            );
+          }
+          if (context.music != null) {
+            return ColoredBox(
+              color: context.music!.surface,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const MiniPlayer(),
+                  if (!useNavigationRail)
+                    MusicNavigation(
+                      destinations: destinations,
+                      index: _currentIndex.clamp(0, maxIndex),
+                      onSelect: _onNavTap,
+                    ),
+                ],
               ),
             );
           }

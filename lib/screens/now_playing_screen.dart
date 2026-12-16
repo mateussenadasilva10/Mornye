@@ -23,6 +23,7 @@ import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
@@ -487,6 +488,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }) {
     final mornye = context.isMornye;
     final kind = mediaKindOf(mediaItem);
+    final music = context.music;
     final colorScheme = mornye
         ? MornyeTheme.fromContext(
             context,
@@ -771,6 +773,34 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           ),
                         ),
                       )
+              : music != null
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      context.l10n.nowPlayingTitle.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                        letterSpacing: music.tidal ? 2.2 : 1.1,
+                      ),
+                    ),
+                    if (mediaItem.album?.trim().isNotEmpty == true)
+                      Text(
+                        mediaItem.album!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                        ),
+                      ),
+                  ],
+                )
               : Text(
                   context.l10n.nowPlayingTitle,
                   // The app theme's title style carries its own colour.
@@ -792,12 +822,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               ? null
               : [
                   LinkDevicesButton(color: overCover ? Colors.white : null),
-                  AppIconButton(
-                    tooltip: context.l10n.nowPlayingUpNext,
-                    color: overCover ? Colors.white : null,
-                    icon: const AppIcon(Icons.queue_music),
-                    onPressed: () => _showQueueSheet(context, colorScheme),
-                  ),
+                  if (music == null || !kind.isSong)
+                    AppIconButton(
+                      tooltip: context.l10n.nowPlayingUpNext,
+                      color: overCover ? Colors.white : null,
+                      icon: const AppIcon(Icons.queue_music),
+                      onPressed: () => _showQueueSheet(context, colorScheme),
+                    ),
                   AppIconButton(
                     color: overCover ? Colors.white : null,
                     tooltip: MaterialLocalizations.of(
@@ -982,6 +1013,42 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             ],
                           ),
                         )
+                      else if (music != null && kind.isSong)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              AudioOutputButton(
+                                color: Colors.white,
+                                backgroundColor: Colors.transparent,
+                                width: 48,
+                              ),
+                              AppIconButton(
+                                key: const ValueKey('music-lyrics-toggle'),
+                                tooltip: _currentPage == 1
+                                    ? context.l10n.nowPlayingTabPlayer
+                                    : context.l10n.nowPlayingTabLyrics,
+                                color: _showsPage(1)
+                                    ? music.selected
+                                    : Colors.white,
+                                icon: const AppIcon(Icons.lyrics_outlined),
+                                onPressed: _toggleMaterialLyrics,
+                              ),
+                              PlayerPlaybackModeButton(
+                                mode: PlayerPlaybackMode.autoplay,
+                                colorScheme: colorScheme,
+                              ),
+                              AppIconButton(
+                                tooltip: context.l10n.nowPlayingUpNext,
+                                icon: const AppIcon(Icons.queue_music),
+                                color: Colors.white,
+                                onPressed: () =>
+                                    _showQueueSheet(context, colorScheme),
+                              ),
+                            ],
+                          ),
+                        )
                       else if (!mornye)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -1091,6 +1158,17 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
     if (!mornye) {
       if (!materialBackdrop) {
+        if (music != null) {
+          return _lyricsPointerListener(
+            DecoratedBox(
+              key: const ValueKey('music-player-backdrop'),
+              decoration: BoxDecoration(
+                gradient: music.playerGradient(colorScheme),
+              ),
+              child: player,
+            ),
+          );
+        }
         return _lyricsPointerListener(
           PlayerArtworkSurface(surface: colorScheme.surface, child: player),
         );

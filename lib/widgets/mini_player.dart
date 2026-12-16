@@ -24,6 +24,7 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/services/link/features/link_phone_client.dart';
@@ -887,6 +888,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
     final expressive = materialExpressiveEnabled(context);
+    final music = context.music;
     // Talk skips back where a song has Next, as after a lapse of attention.
     final kind = mediaKindOf(mediaItem);
     final skipBack = kind.isSpoken ? watchSkipSeconds(ref).back : null;
@@ -926,7 +928,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             mainAxisSize: MainAxisSize.min,
             children: [
               // A station has no progress; the empty line keeps the height.
-              if (!mornye && kind.isLive)
+              if (music == null && !mornye && kind.isLive)
                 ExcludeSemantics(
                   child: TickerMode(
                     enabled: false,
@@ -940,7 +942,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     ),
                   ),
                 )
-              else if (!mornye)
+              else if (music == null && !mornye)
                 _MiniPlayerProgress(
                   duration: mediaItem.duration ?? Duration.zero,
                   backgroundColor: colorScheme.surfaceContainerHighest,
@@ -966,7 +968,11 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       transitionOnUserGestures: !mornye && !isDesktopPlatform,
                       child: ClipRRect(
                         key: _artworkKey,
-                        borderRadius: BorderRadius.circular(mornye ? 6 : 12),
+                        borderRadius: BorderRadius.circular(
+                          music == null
+                              ? (mornye ? 6 : 12)
+                              : music.coverRadius * .6,
+                        ),
                         child: SizedBox(
                           width: context.tokens.coverMini,
                           height: context.tokens.coverMini,
@@ -1011,7 +1017,41 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       LinkDevicesButton(
                         color: mornye ? colorScheme.onSurface : null,
                       ),
-                    if (expressive) ...[
+                    if (music != null) ...[
+                      AppIconButton(
+                        key: const ValueKey('music-mini-toggle'),
+                        iconSize: music.deezer ? 32 : 28,
+                        color: Colors.white,
+                        tooltip: isPlaying
+                            ? context.l10n.actionPause
+                            : context.l10n.tooltipPlay,
+                        icon: isLoading
+                            ? const AppLoadingIndicator(size: 20)
+                            : AppIcon(
+                                music.deezer
+                                    ? (isPlaying
+                                          ? Icons.pause_circle_filled
+                                          : Icons.play_circle_fill)
+                                    : (isPlaying
+                                          ? Icons.pause
+                                          : Icons.play_arrow),
+                              ),
+                        onPressed: isLoading
+                            ? null
+                            : () => controller.togglePlayPause(isPlaying),
+                      ),
+                      AppIconButton(
+                        tooltip: nextTooltip,
+                        color: Colors.white,
+                        icon: skipBack == null
+                            ? const AppIcon(Icons.skip_next)
+                            : SkipSecondsIcon(
+                                seconds: skipBack,
+                                forward: false,
+                              ),
+                        onPressed: onNext,
+                      ),
+                    ] else if (expressive) ...[
                       const SizedBox(width: 8),
                       // The full player's transport, collapsed to play-pause
                       // and next.
@@ -1171,12 +1211,58 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             // preview does not remount the swipe region mid-drag.
             builder: (context, dragging, child) =>
                 Opacity(opacity: dragging ? 0 : 1, child: child),
-            child: PlayerArtworkSurface(
-              surface: colorScheme.surface,
-              overlay: settingsGroupOverlay(context),
-              opacity: 0.72,
-              child: swipeable,
-            ),
+            child: music != null
+                ? Container(
+                    key: const ValueKey('music-mini-surface'),
+                    margin: music.tidal
+                        ? EdgeInsets.zero
+                        : EdgeInsets.fromLTRB(8, 2, 8, music.deezer ? 6 : 2),
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      color: music.tidal
+                          ? const Color(0xff121212)
+                          : colorScheme.surfaceContainerHighest,
+                      gradient: music.deezer
+                          ? const LinearGradient(
+                              colors: [Color(0xff532584), Color(0xff541744)],
+                            )
+                          : null,
+                      borderRadius: BorderRadius.circular(
+                        music.tidal
+                            ? 0
+                            : music.deezer
+                            ? 20
+                            : 8,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        swipeable,
+                        if (!kind.isLive)
+                          Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: music.tidal
+                                  ? 0
+                                  : music.deezer
+                                  ? 18
+                                  : 6,
+                            ),
+                            child: _MiniPlayerProgress(
+                              duration: mediaItem.duration ?? Duration.zero,
+                              backgroundColor: Colors.white24,
+                              playing: isPlaying,
+                            ),
+                          ),
+                      ],
+                    ),
+                  )
+                : PlayerArtworkSurface(
+                    surface: colorScheme.surface,
+                    overlay: settingsGroupOverlay(context),
+                    opacity: 0.72,
+                    child: swipeable,
+                  ),
           );
   }
 }

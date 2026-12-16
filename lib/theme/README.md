@@ -1,16 +1,22 @@
 # Theme Layer
 
-The app has two visual styles, chosen in Appearance settings and stored as
-`AppThemeStyle { material, mornye }` (`lib/models/theme_settings.dart`,
-preference key `theme_style`, loaded by `lib/providers/theme_provider.dart`):
+The PT-BR fork offers five styles in Appearance. The `theme_style` preference
+stores the enum name from `lib/models/theme_settings.dart`. Keep the IDs
+`material`, `mornye`, `spotify`, `tidal` and `deezer` stable across releases.
 
 - **Material**: Material 3 with dynamic color or a seed color, optional AMOLED
   surfaces, and Material 3 Expressive motion and components.
 - **Mornye**: the Flutter counterpart of Mornye's iPhone visual system: iOS
   system colors, Cupertino typography and icons, and glass surfaces. Its
   palette is kept independent of wallpaper colors.
+- **Spotify**, **TIDAL** and **Deezer** are unofficial dark styles. They
+  have a dedicated phone navigation bar, masthead, Quick play layouts,
+  library tabs, mini player, song transport and footer. The three styles
+  preserve the existing media controllers, gestures, routes and user font.
+  The original brightness, dynamic color,
+  seed, AMOLED and glass preferences remain stored while a preset is active.
 
-Both styles still produce a Flutter `ThemeData` with `useMaterial3: true`, so
+All styles produce a Flutter `ThemeData`, so
 widgets read `Theme.of(context).colorScheme` and `textTheme` the same way.
 Mornye maps its colors onto Material 3 `ColorScheme` roles instead of
 replacing them.
@@ -21,6 +27,9 @@ replacing them.
 | --- | --- |
 | `lib/theme/dynamic_color_wrapper.dart` | `DynamicColorWrapper`, used by `lib/app.dart`. Builds the light and dark `ThemeData` for the selected style |
 | `lib/theme/app_theme.dart` | `AppTheme.light` and `AppTheme.dark`: Material 3 component themes over a `ColorScheme` |
+| `lib/theme/music_theme.dart` | `MusicThemeStyle.musicTheme`, dark palettes, gradient and token overrides for music styles |
+| `lib/widgets/music_navigation.dart` | Phone tabs and headers using the existing shell destinations |
+| `lib/widgets/music_style_choices.dart` | Style selection with original sample artwork |
 | `lib/theme/app_tokens.dart` | `AppTokens`, a `ThemeExtension` with the shared radii, spacing, cover sizes and header metrics |
 | `lib/theme/mornye_theme.dart` | `MornyeTheme`: the Mornye `ThemeExtension`, its `ThemeData` builder, `context.isMornye`, `MornyeSettingsTheme` |
 | `lib/theme/mornye_icons.dart` | `mornyeIconFor` (Material icon to Cupertino icon) and `context.adaptiveIcon` |
@@ -34,12 +43,22 @@ replacing them.
 
 `DynamicColorWrapper` watches `themeProvider` and the custom font provider.
 
+- Music styles: `MusicTheme.build` supplies the same dark theme for both
+  slots and selects dark mode without writing a preference. Read
+  `Theme.of(context).extension<MusicTheme>()` inside local artwork themes.
+  The extension is absent on Material and Mornye. The shared builder keeps
+  navigation and widget state mounted during style changes.
+  Spotify tints the player with artwork and keeps a green transport. TIDAL
+  reads file information through the existing metadata controller, with no
+  badge when metadata is missing. Deezer uses a violet gradient and a
+  highlighted first track above the two-column picks.
+
 - Material: `DynamicColorBuilder` supplies the wallpaper scheme when dynamic
   color is on; otherwise `ColorScheme.fromSeed` uses the seed color. AMOLED
   replaces the dark surfaces with black and near-black. `AppTheme` then adds
   component themes and registers `AppTokens.standard`.
 - Mornye: `MornyeTheme.build(brightness, ...)` takes the Mornye accent
-  (`MornyeAccent`, red by default), the system-font and custom-font choices,
+  (`MornyeAccent`, blue by default), the system-font and custom-font choices,
   glass clarity (default 0.75) and glass outlines. It seeds a `ColorScheme`
   from the accent and overrides the roles with iOS grouped colors (for
   example `#F2F2F7` and `#1C1C1E`). Text uses Cupertino styles. The font is
@@ -81,7 +100,14 @@ user's Mornye preferences.
   `lib/screens/track_metadata_mornye.dart`; most other screens branch on
   `context.isMornye`.
 
-## Tests
+## Persistence and tests
+
+Settings backups include the selected `theme_style` alongside app settings.
+On restore, an absent or unknown ID keeps the local style. Other theme
+preferences stay on the device. On startup an unknown ID uses the platform
+default. `test/music_theme_test.dart` covers these IDs, archive restoration,
+fonts and contrast. `test/appearance_settings_test.dart` covers changing
+styles in place and returning to the previous Material configuration.
 
 `test/design_system_test.dart` checks that `AppTokens` is registered on the
 Material themes (`AppTokens.standard`) and on Mornye (`MornyeTheme.tokens`),

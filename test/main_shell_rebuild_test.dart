@@ -793,8 +793,8 @@ void main() {
       brightness: Brightness.dark,
     );
     PlayerArtworkTheme.debugPalette = _Palette({
-      '/covers/a.jpg': a,
-      '/covers/b.jpg': b,
+      Uri.file('/covers/a.jpg').toFilePath(): a,
+      Uri.file('/covers/b.jpg').toFilePath(): b,
     });
     addTearDown(() => PlayerArtworkTheme.debugPalette = null);
     final items = StreamController<MediaItem?>.broadcast();

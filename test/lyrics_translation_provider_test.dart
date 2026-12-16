@@ -880,9 +880,12 @@ void main() {
     expect(controller.targetFor(english).code, 'es');
     expect(controller.targetFor(_lyrics).code, 'en');
     controller.display(english);
-    for (var i = 0; i < 30 && requests.isEmpty; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 10));
-    }
+    // A request starts before the cache file closes. Wait for the result
+    // so teardown can remove the temporary directory on Windows.
+    await _until(
+      () => container.read(lyricsTranslationProvider).results.isNotEmpty,
+    );
+    expect(container.read(lyricsTranslationProvider).results, isNotEmpty);
     expect(requests, hasLength(1));
     expect(systemPrompt(requests.single), contains('Spanish'));
   });

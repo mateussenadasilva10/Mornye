@@ -4,6 +4,7 @@ import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/library_layout.dart';
 import 'package:mornye/models/metadata_separators.dart';
+import 'package:mornye/utils/app_locale.dart';
 import 'package:mornye/utils/artist_utils.dart';
 
 part 'settings.g.dart';
@@ -1426,7 +1427,11 @@ class AppSettings {
   };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
-    final settings = _$AppSettingsFromJson(json);
+    final decoded = _$AppSettingsFromJson(json);
+    final locale = normalizeAppLocaleSetting(decoded.locale);
+    final settings = locale == decoded.locale
+        ? decoded
+        : decoded.copyWith(locale: locale);
     if (!settings.lyricsProviders.contains('spotiflac_lyrics')) {
       return settings;
     }
@@ -1439,6 +1444,7 @@ class AppSettings {
   }
   Map<String, dynamic> toJson() => {
     ..._$AppSettingsToJson(this),
+    'locale': normalizeAppLocaleSetting(locale),
     // Builds before [headphoneResume] read this switch, so a downgrade or
     // a backup opened by one keeps Always.
     'playOnHeadphonesConnected': headphoneResume == 'always',

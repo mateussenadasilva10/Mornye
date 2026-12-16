@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:mornye/utils/app_locale.dart';
+
 /// A translation target: a BCP-47 tag, its own name for display and its
 /// English name for the prompt.
 class LyricsTranslationLanguage {
@@ -116,9 +118,9 @@ LyricsTranslationLanguage lyricsTranslationLanguageForLocale(Locale locale) {
       lyricsTranslationLanguageFor('en')!;
 }
 
-/// Parses the app's `locale` setting (`system`, `en`, `pt_PT`, `zh_CN`).
+/// Parses the app's `locale` setting (`system`, `en`, `pt_BR`, `zh_CN`).
 Locale? localeFromAppSetting(String value) {
   if (value.isEmpty || value == 'system') return null;
-  final parts = value.split(RegExp('[-_]'));
+  final parts = normalizeAppLocaleSetting(value).split(RegExp('[-_]'));
   return Locale(parts.first, parts.length > 1 ? parts[1] : null);
 }

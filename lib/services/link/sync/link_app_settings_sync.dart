@@ -7,6 +7,7 @@ import 'package:mornye/services/link/sync/link_sound_sync_handlers.dart';
 import 'package:mornye/services/link/sync/link_sound_sync_protocol.dart';
 import 'package:mornye/services/link/sync/link_sound_sync_runner.dart';
 import 'package:mornye/services/link/sync/link_sound_sync_store.dart';
+import 'package:mornye/utils/app_locale.dart';
 
 /// The app settings in [LinkAppSettingKeys], through the settings provider.
 /// They travel while the phone's "Sync settings" switch is on.
@@ -41,7 +42,9 @@ class LinkAppSettingsAccess implements LinkSoundSettingsAccess {
         // A language this build lacks stays as it is here.
         case LinkAppSettingKeys.locale
             when value is String &&
-                supportedLanguageChoices.any((choice) => choice.$1 == value):
+                supportedLanguageChoices.any(
+                  (choice) => choice.$1 == normalizeAppLocaleSetting(value),
+                ):
           notifier.setLocale(value);
         case LinkAppSettingKeys.lyricsTranslationLanguage when value is String:
           notifier.setLyricsTranslationLanguage(value);

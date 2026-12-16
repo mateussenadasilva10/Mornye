@@ -15,7 +15,7 @@ class AppInfo {
   static String versionLabel({bool debug = kDebugMode}) =>
       debug ? 'Internal' : version;
 
-  static const String appName = 'Mornye';
+  static const String appName = 'Mornye PT-BR';
   static const String license = 'LGPL-3.0-only';
   static const String copyright = '© 2026 Zarz Eleutherius';
 
@@ -23,6 +23,9 @@ class AppInfo {
 
   static const String githubRepo = 'mornyeapp/Mornye';
   static const String githubUrl = 'https://github.com/$githubRepo';
+
+  /// Android PT-BR updates must use our fork, not the differently signed upstream APK.
+  static const String androidUpdateRepo = 'mateussenadasilva10/Mornye';
 
   /// Desktop packages are published here; the source stays in [githubRepo].
   static const String desktopGithubRepo = 'mornyeapp/Mornye-Desktop';

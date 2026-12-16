@@ -4,6 +4,7 @@ import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
+import 'package:mornye/utils/app_locale.dart';
 
 /// Mornye Link sound settings sync: the sound a user saved travels between
 /// the phone and the paired computer when the phone's "Sync sound settings"
@@ -156,7 +157,7 @@ abstract final class LinkAppSettingKeys {
 
 /// The synced app settings of [settings].
 Map<String, Object> linkAppSettingValues(AppSettings settings) => {
-  LinkAppSettingKeys.locale: settings.locale,
+  LinkAppSettingKeys.locale: normalizeAppLocaleSetting(settings.locale),
   LinkAppSettingKeys.lyricsTranslationLanguage:
       settings.lyricsTranslationLanguage,
   LinkAppSettingKeys.lyricsTranslationSecondLanguage:
@@ -184,7 +185,9 @@ final _localePattern = RegExp(r'^(system|[a-z]{2,3}(_[A-Za-z]{2,4})?)$');
 /// not one.
 Object? linkAppSettingValue(String key, Object? value) => switch (key) {
   LinkAppSettingKeys.locale when value is String =>
-    _localePattern.hasMatch(value) ? value : null,
+    _localePattern.hasMatch(normalizeAppLocaleSetting(value))
+        ? normalizeAppLocaleSetting(value)
+        : null,
   LinkAppSettingKeys.lyricsTranslationLanguage ||
   LinkAppSettingKeys.lyricsTranslationSecondLanguage when value is String =>
     value.trim().length <= 16 ? value.trim() : null,

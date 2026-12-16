@@ -26,3 +26,149 @@ jobs:
         run: dart scripts/gen_l10n.dart
       - name: Run localization and migration tests
         run: flutter test test/localization_import_test.dart test/locale_migration_test.dart test/lyrics_translation_provider_test.dart test/link_app_settings_sync_test.dart
+
+  build-android-arm64:
+    name: Build Mornye PT-BR Android ARM64
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      MORNYE_DISCORD_SDK: "0"
+      MORNYE_RUST_ANDROID_ABIS: arm64-v8a
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift /usr/local/.ghcup
+          df -h
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check optional Discord SDK
+        id: discord
+        env:
+          DISCORD_MOBILE_SDK_PASSPHRASE: ${{ secrets.DISCORD_MOBILE_SDK_PASSPHRASE }}
+        run: |
+          if [[ -n "$DISCORD_MOBILE_SDK_PASSPHRASE" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Discord SDK passphrase configured; building upstream Lite variant."
+          fi
+      - name: Prepare optional Discord SDK
+        if: steps.discord.outputs.available == 'true'
+        uses: ./.github/actions/discord-sdk
+        with:
+          passphrase: ${{ secrets.DISCORD_MOBILE_SDK_PASSPHRASE }}
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Activate pinned Rust toolchain
+        working-directory: rust_backend
+        run: rustup show
+      - name: Install Rust build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libclang-dev
+      - name: Install Android SDK and NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "ndk;30.0.16248370" \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "cmake;4.1.2"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          channel: stable
+          flutter-version-file: .fvmrc
+          cache: true
+      - name: Cache public Gradle dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: pt-br-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: pt-br-gradle-${{ runner.os }}-
+      - name: Prepare Flutter and dependencies
+        run: |
+          dart scripts/prepare_flutter_sdk.dart
+          flutter pub get
+          dart scripts/gen_l10n.dart
+      - name: Generate application icons
+        run: dart run flutter_launcher_icons
+      - name: Compile ARM64 release APK
+        env:
+          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
+          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
+        run: |
+          set -euo pipefail
+          if [[ "$MORNYE_DISCORD_SDK" == "1" ]]; then
+            mode=--production
+          else
+            mode=--lite
+          fi
+          bash scripts/build_android.sh "$mode" --target lib/main.dart \
+            --dart-define="LASTFM_API_KEY=$LASTFM_API_KEY" \
+            --dart-define="LASTFM_API_SECRET=$LASTFM_API_SECRET"
+      - name: Verify and package signed APK
+        id: package
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          test -s "$apk"
+          version="$(sed -n 's/^version: //p' pubspec.yaml | head -1 | cut -d+ -f1)"
+          mkdir -p dist/pt-br
+          variant=Lite
+          if [[ "$MORNYE_DISCORD_SDK" == "1" ]]; then
+            variant=Full
+          fi
+          name="Mornye-$version-PT-BR-$variant-arm64"
+          output="dist/pt-br/$name.apk"
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEY_ALIAS" && -n "$KEYSTORE_PASSWORD" ]]; then
+            umask 077
+            signing_dir="$(mktemp -d "$RUNNER_TEMP/mornye-signing.XXXXXX")"
+            trap 'rm -rf "$signing_dir"' EXIT
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$signing_dir/release.jks"
+            if [[ -z "$KEY_PASSWORD" ]]; then export KEY_PASSWORD="$KEYSTORE_PASSWORD"; fi
+            "$apksigner" sign --ks "$signing_dir/release.jks" \
+              --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD \
+              --key-pass env:KEY_PASSWORD --v1-signing-enabled true \
+              --v2-signing-enabled true --v3-signing-enabled true \
+              --out "$output" "$apk"
+            signing="Repository-owned release key"
+          else
+            cp "$apk" "$output"
+            signing="CI debug key (personal test APK; not the official release key)"
+          fi
+          "$apksigner" verify --verbose --print-certs "$output"
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 "$output"
+          if [[ "$MORNYE_DISCORD_SDK" == "1" ]]; then
+            python3 scripts/check_backend_apk.py "$output" --backend rust --abis arm64-v8a --discord-sdk
+          else
+            python3 scripts/check_backend_apk.py "$output" --backend rust --abis arm64-v8a
+          fi
+          (
+            cd dist/pt-br
+            sha256sum "$name.apk" > SHA256SUMS.txt
+            printf 'Version: %s\nVariant: %s\nArchitecture: arm64-v8a\nSigning: %s\nCommit: %s\n' \
+              "$version" "$variant" "$signing" "$GITHUB_SHA" > BUILD-INFO.txt
+          )
+          echo "artifact=$name" >> "$GITHUB_OUTPUT"
+          printf '### Mornye PT-BR Android\n\n- Version: %s\n- Variant: %s\n- Signing: %s\n- APK: %s.apk\n' \
+            "$version" "$variant" "$signing" "$name" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload signed ARM64 APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ${{ steps.package.outputs.artifact }}
+          if-no-files-found: error
+          retention-days: 30
+          path: dist/pt-br/

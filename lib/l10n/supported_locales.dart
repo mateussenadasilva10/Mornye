@@ -20,7 +20,7 @@ const List<Locale> filteredSupportedLocales = <Locale>[
   Locale('ru'),
   Locale('tr'),
   Locale('id'),
-  Locale('pt', 'PT'),
+  Locale('pt', 'BR'),
   Locale('ja'),
   Locale('vi'),
   Locale('zh', 'CN'),
@@ -37,7 +37,7 @@ const Set<String> filteredLocaleCodes = <String>{
   'ru',
   'tr',
   'id',
-  'pt_PT',
+  'pt_BR',
   'ja',
   'vi',
   'zh_CN',
@@ -46,6 +46,7 @@ const Set<String> filteredLocaleCodes = <String>{
 /// The locale the language setting names, or null to follow the device.
 Locale? localeFromSetting(String setting) {
   if (setting == 'system' || setting.isEmpty) return null;
+  if (setting == 'pt_PT') return const Locale('pt', 'BR');
   final parts = setting.split('_');
   return parts.length == 2 ? Locale(parts[0], parts[1]) : Locale(parts[0]);
 }

@@ -2065,7 +2065,7 @@
   },
   "dialogImportPlaylistMessage": "{count, plural, =1{Found 1 track in the playlist file. Add it to the download queue?} other{Found {count} tracks in the playlist file. Add them to download queue?}}",
   "@dialogImportPlaylistMessage": {
-    "description": "Import dialog - how many songs the picked playlist file holds",
+    "description": "Dialog message - import playlist confirmation",
     "placeholders": {
       "count": {
         "type": "int"
@@ -2192,14 +2192,6 @@
     "placeholders": {
       "trackName": {
         "type": "String"
-      }
-    }
-  },
-  "@dialogImportPlaylistMessage": {
-    "description": "Dialog message - import playlist confirmation",
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },

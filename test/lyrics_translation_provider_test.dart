@@ -936,6 +936,16 @@ void main() {
   test('the target follows the app language by default', () {
     expect(
       lyricsTranslationTargetFor(const AppSettings(locale: 'pt_PT')).code,
+      'pt-BR',
+    );
+    expect(
+      lyricsTranslationTargetFor(const AppSettings(locale: 'pt_BR')).code,
+      'pt-BR',
+    );
+    expect(
+      lyricsTranslationTargetFor(
+        const AppSettings(locale: 'pt_BR', lyricsTranslationLanguage: 'pt-PT'),
+      ).code,
       'pt-PT',
     );
     expect(

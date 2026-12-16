@@ -122,10 +122,26 @@ class MaterialPlayerLayout extends StatelessWidget {
                             ),
                             duration: motion.duration,
                             curve: motion.curve,
-                            builder: (context, radius, artwork) => ClipRRect(
-                              borderRadius: BorderRadius.circular(radius),
-                              child: artwork,
-                            ),
+                            builder: (context, radius, artwork) {
+                              final clipped = ClipRRect(
+                                borderRadius: BorderRadius.circular(radius),
+                                child: artwork,
+                              );
+                              if (context.music?.tidal != true) return clipped;
+                              return DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(radius),
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      color: Color(0x73000000),
+                                      blurRadius: 32,
+                                      offset: Offset(0, 14),
+                                    ),
+                                  ],
+                                ),
+                                child: clipped,
+                              );
+                            },
                             child: artwork,
                           ),
                         );
@@ -175,7 +191,7 @@ class MaterialPlayerLayout extends StatelessWidget {
                             (context.music == null
                                 ? 64
                                 : context.music!.tidal
-                                ? 50
+                                ? 48
                                 : 40),
                         area.maxHeight - (context.music == null ? 24 : 8),
                       ),
@@ -437,7 +453,13 @@ class MaterialPlayerLayout extends StatelessWidget {
     return [
       if (showMetadata) ...[
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: music == null ? 28 : 22),
+          padding: EdgeInsets.symmetric(
+            horizontal: music == null
+                ? 28
+                : music.tidal
+                ? 24
+                : 22,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -469,20 +491,28 @@ class MaterialPlayerLayout extends StatelessWidget {
                                             ).textTheme.headlineSmall)
                                       ?.copyWith(
                                         fontSize: music?.tidal == true
-                                            ? 17
+                                            ? 19
                                             : null,
                                         fontWeight: music?.deezer == true
                                             ? FontWeight.w800
                                             : FontWeight.bold,
                                         letterSpacing: music == null
                                             ? null
+                                            : music.tidal
+                                            ? -0.3
                                             : -.6,
                                         color: colorScheme.onSurface,
                                       ),
                               textAlign: TextAlign.start,
                               maxLines: compact ? 1 : 2,
                             ),
-                            SizedBox(height: compact ? 4 : 6),
+                            SizedBox(
+                              height: music?.tidal == true
+                                  ? 3
+                                  : compact
+                                  ? 4
+                                  : 6,
+                            ),
                             if (showSourceLabel)
                               PlaybackSourceLabel(
                                 item: mediaItem,
@@ -517,7 +547,14 @@ class MaterialPlayerLayout extends StatelessWidget {
                                         .textTheme
                                         .titleMedium
                                         ?.copyWith(
-                                          color: colorScheme.onSurfaceVariant,
+                                          fontSize: music?.tidal == true
+                                              ? 15.5
+                                              : null,
+                                          color: music?.tidal == true
+                                              ? Colors.white.withValues(
+                                                  alpha: 0.68,
+                                                )
+                                              : colorScheme.onSurfaceVariant,
                                         ),
                                     textAlign: TextAlign.start,
                                   );
@@ -530,6 +567,10 @@ class MaterialPlayerLayout extends StatelessWidget {
                         MornyePlayerFavoriteButton(
                           mediaItem: mediaItem,
                           color: music.selected,
+                          iconSize: music.tidal ? 28 : null,
+                          padding: music.tidal
+                              ? const EdgeInsets.all(6)
+                              : const EdgeInsets.all(8),
                         ),
                     ],
                   ),
@@ -556,7 +597,9 @@ class MaterialPlayerLayout extends StatelessWidget {
           ),
         ),
         SizedBox(
-          height: music != null
+          height: music?.tidal == true
+              ? 10
+              : music != null
               ? 6
               : compact
               ? 12

@@ -22,7 +22,7 @@ extension MusicThemeStyle on AppThemeStyle {
       surface: Colors.black,
       highlight: Color(0xff292929),
       cardRadius: 8,
-      coverRadius: 6,
+      coverRadius: 4,
     ),
     AppThemeStyle.deezer => const MusicTheme._(
       style: AppThemeStyle.deezer,
@@ -143,7 +143,7 @@ class MusicTheme extends ThemeExtension<MusicTheme> {
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: tidal,
+        centerTitle: false,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: tidal

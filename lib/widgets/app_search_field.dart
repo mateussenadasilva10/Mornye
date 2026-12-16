@@ -92,7 +92,7 @@ class AppSearchField extends StatelessWidget {
     final radius = BorderRadius.circular(
       music != null
           ? (music.tidal
-                ? 3
+                ? 4
                 : bright
                 ? 6
                 : 28)
@@ -120,9 +120,19 @@ class AppSearchField extends StatelessWidget {
           hintText: hintText,
           // A Mornye toolbar sets its placeholder in semibold, as the
           // reference's toolbar fields.
-          prefixIconColor: bright ? Colors.black87 : null,
+          prefixIconColor: music?.tidal == true
+              ? Colors.black
+              : bright
+              ? Colors.black87
+              : null,
           suffixIconColor: bright ? Colors.black87 : null,
-          hintStyle: bright
+          hintStyle: music?.tidal == true
+              ? const TextStyle(
+                  color: Color(0xff5e5e64),
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w500,
+                )
+              : bright
               ? const TextStyle(
                   color: Colors.black54,
                   fontWeight: FontWeight.w600,
@@ -160,7 +170,14 @@ class AppSearchField extends StatelessWidget {
                         color: form ? null : glassColor,
                       ),
                     )
-                  : AppIcon(mornye ? CupertinoIcons.search : Icons.search)),
+                  : AppIcon(
+                      music?.tidal == true
+                          ? CupertinoIcons.search
+                          : mornye
+                          ? CupertinoIcons.search
+                          : Icons.search,
+                      size: music?.tidal == true ? 22 : null,
+                    )),
           suffixIcon:
               suffixIcon ??
               (value.text.isEmpty
@@ -198,7 +215,7 @@ class AppSearchField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: radius,
-            borderSide: mornye
+            borderSide: mornye || music?.tidal == true
                 ? BorderSide.none
                 : BorderSide(color: colorScheme.primary, width: 2),
           ),
@@ -216,6 +233,8 @@ class AppSearchField extends StatelessWidget {
               ? EdgeInsets.symmetric(horizontal: 8, vertical: form ? 3 : 8)
               : level
               ? const EdgeInsets.symmetric(horizontal: 20, vertical: 11)
+              : music?.tidal == true
+              ? const EdgeInsets.symmetric(horizontal: 16, vertical: 13)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         ),
         onChanged: onChanged,
@@ -226,7 +245,9 @@ class AppSearchField extends StatelessWidget {
     if (bright) {
       return Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: Color(0xff00682c)),
+          colorScheme: ColorScheme.light(
+            primary: music!.tidal ? Colors.black : const Color(0xff00682c),
+          ),
           iconTheme: const IconThemeData(color: Colors.black87),
           iconButtonTheme: IconButtonThemeData(
             style: IconButton.styleFrom(foregroundColor: Colors.black87),

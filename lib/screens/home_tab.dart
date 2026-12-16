@@ -1143,7 +1143,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
                     bottom: false,
                     child: _showsSearch
                         ? const SizedBox.shrink()
-                        : const TidalHomeHeader(),
+                        : TidalHomeHeader(
+                            onOpenUpdates: () =>
+                                const TidalDestinationNotification(
+                                  1,
+                                ).dispatch(context),
+                          ),
                   ),
                 )
               else if (searchToolbar)
@@ -1165,7 +1170,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
                   child: TidalBrowse(
                     onQuery: (query) {
                       _urlController.text = query;
+                      _urlController.selection = TextSelection.collapsed(
+                        offset: query.length,
+                      );
                       _liveSearchDebounce?.cancel();
+                      setState(() {});
                       _performSearch(query);
                     },
                   ),
@@ -1459,12 +1468,18 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
   Widget _buildSearchBarSliver() {
     final mornyePhone = context.isMornye && !isDesktopPlatform;
+    final tidalPhone = context.music?.tidal == true && !isDesktopPlatform;
     final side =
         (mornyePhone ? mornyePageMargin() : 16) + homeContentInset(context);
     return SliverToBoxAdapter(
       child: Padding(
         // Centered with the search results on tablets.
-        padding: EdgeInsets.fromLTRB(side, 8, side, 8),
+        padding: EdgeInsets.fromLTRB(
+          side,
+          tidalPhone ? 10 : 8,
+          side,
+          tidalPhone ? 6 : 8,
+        ),
         child: _buildSearchBar(),
       ),
     );

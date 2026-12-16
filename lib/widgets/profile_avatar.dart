@@ -15,12 +15,18 @@ class ProfileAvatar extends StatelessWidget {
     this.photoPath,
     this.photo,
     this.size = 40,
+    this.backgroundColor,
+    this.foregroundColor,
+    this.emptyIcon = Icons.person,
   });
 
   final String name;
   final String? photoPath;
   final Uint8List? photo;
   final double size;
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+  final IconData emptyIcon;
 
   @override
   Widget build(BuildContext context) {
@@ -40,21 +46,19 @@ class ProfileAvatar extends StatelessWidget {
 
   Widget _buildAvatar(BuildContext context, double diameter) {
     final scheme = Theme.of(context).colorScheme;
+    final bg = backgroundColor ?? scheme.primaryContainer;
+    final fg = foregroundColor ?? scheme.onPrimaryContainer;
     final fallback = ColoredBox(
-      color: scheme.primaryContainer,
+      color: bg,
       child: Center(
         child: name.trim().isEmpty
-            ? Icon(
-                Icons.person,
-                size: diameter * 0.55,
-                color: scheme.onPrimaryContainer,
-              )
+            ? Icon(emptyIcon, size: diameter * 0.52, color: fg)
             : Text(
                 name.trim().characters.first.toUpperCase(),
                 style: TextStyle(
                   fontSize: diameter * 0.42,
                   fontWeight: FontWeight.w600,
-                  color: scheme.onPrimaryContainer,
+                  color: fg,
                 ),
               ),
       ),

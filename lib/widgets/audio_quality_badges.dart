@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/app_tokens.dart';
+import 'package:mornye/theme/music_theme.dart';
 
 class AudioQualityBadge extends StatelessWidget {
   final String label;
@@ -41,6 +42,7 @@ class ExplicitBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = context.l10n.metadataExplicitValue;
+    final tidal = context.music?.tidal == true;
     return Tooltip(
       message: label,
       excludeFromSemantics: true,
@@ -51,8 +53,12 @@ class ExplicitBadge extends StatelessWidget {
             constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
-                borderRadius: context.tokens.borderRadiusBadge,
+                color: tidal
+                    ? Colors.white
+                    : colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
+                borderRadius: tidal
+                    ? BorderRadius.circular(4)
+                    : context.tokens.borderRadiusBadge,
               ),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -62,9 +68,9 @@ class ExplicitBadge extends StatelessWidget {
                   child: Text(
                     'E',
                     style: TextStyle(
-                      fontSize: context.tokens.badgeFontSize,
-                      fontWeight: FontWeight.w700,
-                      color: colorScheme.surface,
+                      fontSize: tidal ? 11 : context.tokens.badgeFontSize,
+                      fontWeight: tidal ? FontWeight.w800 : FontWeight.w700,
+                      color: tidal ? Colors.black : colorScheme.surface,
                       height: 1.0,
                     ),
                   ),
@@ -233,6 +239,10 @@ class ExplicitTrackTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final badge = this.badge;
+    final tidal = context.music?.tidal == true;
+    final resolvedBadge = ExplicitBadge(
+      colorScheme: colorScheme ?? Theme.of(context).colorScheme,
+    );
     return Text.rich(
       TextSpan(
         children: [
@@ -245,20 +255,22 @@ class ExplicitTrackTitle extends StatelessWidget {
                 child: badge,
               ),
             )
-          else if (explicit)
+          else if (explicit) ...[
+            if (tidal) const TextSpan(text: ' '),
             WidgetSpan(
               alignment: PlaceholderAlignment.baseline,
               baseline: TextBaseline.alphabetic,
               child: Transform.translate(
                 offset: const Offset(0, -2),
-                child: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: ExplicitBadge(
-                    colorScheme: colorScheme ?? Theme.of(context).colorScheme,
-                  ),
-                ),
+                child: tidal
+                    ? resolvedBadge
+                    : Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 6),
+                        child: resolvedBadge,
+                      ),
               ),
             ),
+          ],
         ],
       ),
       style: style,

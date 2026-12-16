@@ -641,7 +641,7 @@ class _HomeSections extends ConsumerWidget {
               ),
               child: _HomeRecentlyPlayedShelf(
                 tracks: recentlyPlayed,
-                inset: inset + 8,
+                inset: mornye ? inset + 8 : inset,
               ),
             )
           else if (showContinue && !recentlyPlayedLoading)
@@ -1064,25 +1064,38 @@ class _HomeSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(inset + 1, 8, inset + 1, 14),
+            padding: EdgeInsets.fromLTRB(inset, 14, inset, 12),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 17,
+                      fontSize: 18,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: -.4,
+                      letterSpacing: -0.3,
+                      color: Colors.white,
                     ),
                   ),
                 ),
                 if (onShowAll != null)
                   TextButton(
                     onPressed: onShowAll,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 8,
+                      ),
+                      minimumSize: const Size(0, 44),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: const Text(
                       'Ver todos',
-                      style: TextStyle(color: Colors.white60),
+                      style: TextStyle(
+                        color: kTidalMutedText,
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
               ],
@@ -2153,7 +2166,96 @@ class TidalRecentActivity extends ConsumerWidget {
     if (!ref.watch(playerUiEnabledProvider)) return const SizedBox.shrink();
     final tracks = ref.watch(homeRecentlyPlayedProvider).value;
     if (tracks == null || tracks.isEmpty) return const SizedBox.shrink();
-    return _HomeOnRepeatShelf(tracks: tracks, inset: 0);
+    final colorScheme = Theme.of(context).colorScheme;
+    const coverSize = 164.0;
+    final rawCacheWidth = (coverSize * MediaQuery.devicePixelRatioOf(context))
+        .round();
+    final cacheWidth = ((rawCacheWidth + 63) ~/ 64) * 64;
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: coverSize + 48 * textScale,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: tracks.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 14),
+            itemBuilder: (context, index) {
+              final (:track, :item) = tracks[index];
+              final hasArtwork = track.artwork?.trim().isNotEmpty == true;
+              return Semantics(
+                button: true,
+                label: '${track.title}, ${track.artist}',
+                child: SizedBox(
+                  width: coverSize,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(6),
+                    onTap: () => _homePlayRepeatTracks(ref, tracks, index),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox.square(
+                          dimension: coverSize,
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: item != null
+                                ? _homeLibraryCover(
+                                    item,
+                                    colorScheme,
+                                    coverSize,
+                                    cacheWidth,
+                                  )
+                                : hasArtwork
+                                ? PlayerArtwork(
+                                    artUri: track.artwork,
+                                    colorScheme: colorScheme,
+                                    cacheWidth: cacheWidth,
+                                    iconSize: 36,
+                                  )
+                                : const ColoredBox(
+                                    color: Color(0xff232328),
+                                    child: Icon(
+                                      Icons.music_note,
+                                      color: Colors.white38,
+                                      size: 36,
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          track.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          track.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: kTidalMutedText,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+    );
   }
 }
 
@@ -2222,50 +2324,69 @@ class _HomeRecentlyPlayedShelf extends ConsumerWidget {
           children: [
             for (final (i, song) in tracks.take(5).indexed)
               InkWell(
+                borderRadius: BorderRadius.circular(8),
                 onTap: () => _homePlayRepeatTracks(ref, tracks, i),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
                     children: [
-                      SizedBox.square(
-                        dimension: 58,
-                        child: song.item != null
-                            ? _homeLibraryCover(
-                                song.item!,
-                                colorScheme,
-                                58,
-                                180,
-                              )
-                            : PlayerArtwork(
-                                artUri: song.track.artwork,
-                                colorScheme: colorScheme,
-                                cacheWidth: 180,
-                              ),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox.square(
+                          dimension: 60,
+                          child: song.item != null
+                              ? _homeLibraryCover(
+                                  song.item!,
+                                  colorScheme,
+                                  60,
+                                  180,
+                                )
+                              : PlayerArtwork(
+                                  artUri: song.track.artwork,
+                                  colorScheme: colorScheme,
+                                  cacheWidth: 180,
+                                ),
+                        ),
                       ),
-                      const SizedBox(width: 13),
+                      const SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              song.track.title,
+                            ExplicitTrackTitle(
+                              title: song.track.title,
+                              explicit: _libraryItemExplicit(song.item),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
+                                fontSize: 15,
                                 fontWeight: FontWeight.w600,
+                                color: Colors.white,
                               ),
                             ),
+                            const SizedBox(height: 2),
                             Text(
                               song.track.artist,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white60),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                color: kTidalMutedText,
+                              ),
                             ),
                           ],
                         ),
                       ),
                       IconButton(
-                        tooltip: context.l10n.trackMetadataShare,
+                        tooltip: MaterialLocalizations.of(
+                          context,
+                        ).moreButtonTooltip,
+                        color: Colors.white70,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 44,
+                          height: 44,
+                        ),
                         icon: const Icon(Icons.more_horiz),
                         onPressed: () => showSongShare(
                           context,
@@ -3341,14 +3462,16 @@ class _HomeShortcutTile extends StatelessWidget {
           content = Ink(
             decoration: BoxDecoration(
               color: music.tidal
-                  ? const Color(0xff141414)
+                  ? const Color(0xff141416)
                   : const Color(0xff242424),
               gradient: music.deezer
                   ? LinearGradient(
                       colors: [tint, Color.lerp(tint, music.surface, .44)!],
                     )
                   : null,
-              border: music.tidal ? Border.all(color: Colors.white12) : null,
+              border: music.tidal
+                  ? Border.all(color: Colors.white.withValues(alpha: 0.06))
+                  : null,
               borderRadius: radius,
             ),
             child: ConstrainedBox(

@@ -396,11 +396,11 @@ class SettingsGroup extends StatelessWidget {
             children: [
               for (final (index, row) in children.indexed) ...[
                 if (music.tidal && index > 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     indent: 16,
                     endIndent: 16,
-                    color: Colors.white12,
+                    color: Colors.white.withValues(alpha: 0.07),
                   ),
                 _GroupRowScope(hidesDivider: true, child: row),
               ],
@@ -620,11 +620,11 @@ class _MusicListRow extends StatelessWidget {
           children: [
             child,
             if (music.tidal && !last)
-              const Divider(
+              Divider(
                 height: 1,
                 indent: 16,
                 endIndent: 16,
-                color: Colors.white12,
+                color: Colors.white.withValues(alpha: 0.07),
               ),
           ],
         ),

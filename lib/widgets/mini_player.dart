@@ -27,6 +27,8 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
+import 'package:mornye/screens/tidal_pages.dart'
+    show kTidalDockSurface, kTidalMutedText;
 import 'package:mornye/services/link/features/link_phone_client.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
@@ -821,6 +823,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
   }) {
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
+    final tidal = context.music?.tidal == true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -832,9 +835,11 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
           child: ExplicitTrackTitle(
             title: mediaItem.title,
             explicit: parseExplicitFlag(mediaItem.extras?['explicit']) == true,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontSize: tidal ? 15 : null,
+              fontWeight: FontWeight.w600,
+              color: tidal ? Colors.white : null,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -857,7 +862,10 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             child: Text(
               playerSubtitle(context, ref, mediaItem),
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: mornye
+                fontSize: tidal ? 13 : null,
+                color: tidal
+                    ? kTidalMutedText
+                    : mornye
                     ? Color.lerp(
                         colorScheme.onSurfaceVariant,
                         colorScheme.onSurface,
@@ -949,14 +957,12 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                   playing: isPlaying,
                 ),
               Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: music?.tidal == true
-                      ? 15
-                      : compact
-                      ? 8
-                      : 12,
-                  vertical: mornye ? 0 : 8,
-                ),
+                padding: music?.tidal == true
+                    ? const EdgeInsets.fromLTRB(12, 10, 4, 12)
+                    : EdgeInsets.symmetric(
+                        horizontal: compact ? 8 : 12,
+                        vertical: mornye ? 0 : 8,
+                      ),
                 child: Row(
                   children: [
                     Hero(
@@ -975,11 +981,17 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         borderRadius: BorderRadius.circular(
                           music == null
                               ? (mornye ? 6 : 12)
+                              : music.tidal
+                              ? 3
                               : music.coverRadius * .6,
                         ),
                         child: SizedBox(
-                          width: context.tokens.coverMini,
-                          height: context.tokens.coverMini,
+                          width: music?.tidal == true
+                              ? 48
+                              : context.tokens.coverMini,
+                          height: music?.tidal == true
+                              ? 48
+                              : context.tokens.coverMini,
                           // A closing Mornye player lands its own cover here,
                           // and a drag up lifts one off; two would show.
                           child: ListenableBuilder(
@@ -1019,37 +1031,68 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     ),
                     if (!compact && ref.watch(linkPhoneClientProvider) != null)
                       LinkDevicesButton(
-                        color: mornye ? colorScheme.onSurface : null,
+                        color: mornye
+                            ? colorScheme.onSurface
+                            : music?.tidal == true
+                            ? Colors.white
+                            : null,
                       ),
                     if (music != null) ...[
-                      AppIconButton(
-                        key: const ValueKey('music-mini-toggle'),
-                        iconSize: music.tidal
-                            ? 42
-                            : music.deezer
-                            ? 32
-                            : 28,
-                        color: Colors.white,
-                        tooltip: isPlaying
-                            ? context.l10n.actionPause
-                            : context.l10n.tooltipPlay,
-                        icon: isLoading
-                            ? const AppLoadingIndicator(size: 20)
-                            : AppIcon(
-                                music.deezer || music.tidal
-                                    ? (isPlaying
-                                          ? Icons.pause_circle_filled
-                                          : Icons.play_circle_fill)
-                                    : (isPlaying
-                                          ? Icons.pause
-                                          : Icons.play_arrow),
-                              ),
-                        onPressed: isLoading
-                            ? null
-                            : () => controller.togglePlayPause(isPlaying),
-                      ),
+                      if (music.tidal)
+                        AppIconButton(
+                          key: const ValueKey('music-mini-toggle'),
+                          iconSize: 28,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            disabledBackgroundColor: Colors.white,
+                            foregroundColor: Colors.black,
+                            fixedSize: const Size.square(44),
+                            minimumSize: const Size.square(44),
+                            padding: EdgeInsets.zero,
+                            shape: const CircleBorder(),
+                          ),
+                          tooltip: isPlaying
+                              ? context.l10n.actionPause
+                              : context.l10n.tooltipPlay,
+                          icon: isLoading
+                              ? const AppLoadingIndicator(
+                                  size: 18,
+                                  color: Colors.black,
+                                )
+                              : AppIcon(
+                                  isPlaying ? Icons.pause : Icons.play_arrow,
+                                ),
+                          onPressed: isLoading
+                              ? null
+                              : () => controller.togglePlayPause(isPlaying),
+                        )
+                      else
+                        AppIconButton(
+                          key: const ValueKey('music-mini-toggle'),
+                          iconSize: music.deezer ? 32 : 28,
+                          color: Colors.white,
+                          tooltip: isPlaying
+                              ? context.l10n.actionPause
+                              : context.l10n.tooltipPlay,
+                          icon: isLoading
+                              ? const AppLoadingIndicator(size: 20)
+                              : AppIcon(
+                                  music.deezer
+                                      ? (isPlaying
+                                            ? Icons.pause_circle_filled
+                                            : Icons.play_circle_fill)
+                                      : (isPlaying
+                                            ? Icons.pause
+                                            : Icons.play_arrow),
+                                ),
+                          onPressed: isLoading
+                              ? null
+                              : () => controller.togglePlayPause(isPlaying),
+                        ),
+                      if (music.tidal) const SizedBox(width: 2),
                       AppIconButton(
                         tooltip: nextTooltip,
+                        iconSize: music.tidal ? 26 : null,
                         color: Colors.white,
                         icon: skipBack == null
                             ? const AppIcon(Icons.skip_next)
@@ -1228,7 +1271,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: music.tidal
-                          ? const Color(0xff1d1d1d)
+                          ? kTidalDockSurface
                           : colorScheme.surfaceContainerHighest,
                       gradient: music.deezer
                           ? const LinearGradient(

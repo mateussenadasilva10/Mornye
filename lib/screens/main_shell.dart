@@ -177,11 +177,39 @@ class _MainShellState extends ConsumerState<MainShell>
 
   /// The style the current tab index was chosen under.
   bool? _indexStyleMornye;
+  bool? _indexStyleTidal;
 
   /// A style change keeps the tab. Material builds its pager anew, and a
   /// pager opens on the page its controller started with: give it one that
   /// starts on the current tab.
   void _keepTabAcrossStyles() {
+    final tidal = context.music?.tidal == true;
+    final previousTidal = _indexStyleTidal;
+    _indexStyleTidal = tidal;
+    if (previousTidal == true && !tidal) {
+      _tidalReturnPage = null;
+      final route = _tidalRoute;
+      if (route != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || context.music?.tidal == true) return;
+          final current = _tidalRoute;
+          final nav = _homeTabNavigatorKey.currentState;
+          if (current != null &&
+              identical(current, route) &&
+              nav != null &&
+              current.isActive &&
+              identical(current.navigator, nav)) {
+            nav.removeRoute(current);
+          }
+          if (mounted && identical(_tidalRoute, route)) {
+            setState(() {
+              _tidalRoute = null;
+              _tidalPage = null;
+            });
+          }
+        });
+      }
+    }
     final mornye = context.isMornye;
     final previous = _indexStyleMornye;
     _indexStyleMornye = mornye;
@@ -603,6 +631,9 @@ class _MainShellState extends ConsumerState<MainShell>
   void _onShellTabRequested(ShellTab tab) {
     // Picking a destination returns from Now Playing to the content pane.
     if (isDesktopPlatform) desktopNowPlayingOpen.value = false;
+    if (tab == ShellTab.home && (_tidalPage != null || _tidalRoute != null)) {
+      _clearTidalRoute();
+    }
     if (tab == ShellTab.settings && !_settingsTab) {
       unawaited(_openProfileSettings());
       return;
@@ -636,52 +667,104 @@ class _MainShellState extends ConsumerState<MainShell>
 
   int? _tidalPage;
   int _tidalRequest = 0;
-  void _selectTidal(int index) {
-    final request = ++_tidalRequest;
-    void open(ShellTab tab) {
-      _homeTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
-      setState(() => _tidalPage = null);
-      _onShellTabRequested(tab);
-    }
+  Route<void>? _tidalRoute;
+  int? _tidalReturnPage;
 
-    if (index == 0 || index == 2) {
-      open(index == 0 ? ShellTab.home : ShellTab.search);
+  void _clearTidalRoute() {
+    _tidalRoute = null;
+    if (_tidalPage != null) {
+      setState(() => _tidalPage = null);
+    }
+    _homeTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+  }
+
+  void _openTidalShellTab(ShellTab tab, {int? returnToTidal}) {
+    _clearTidalRoute();
+    _tidalReturnPage = returnToTidal;
+    _onShellTabRequested(tab);
+  }
+
+  void _mountTidalRoute(NavigatorState nav, int index) {
+    ref.read(previewPlayerProvider.notifier).stop();
+    if (!isAndroidTv) FocusManager.instance.primaryFocus?.unfocus();
+    final page = switch (index) {
+      1 => const TidalUpdates(),
+      3 => TidalCollection(
+        recent: const TidalRecentActivity(),
+        openLibrary: () =>
+            _openTidalShellTab(ShellTab.library, returnToTidal: 3),
+        openRadio: _indexOf(ShellTab.radio) == null
+            ? null
+            : () => _openTidalShellTab(ShellTab.radio, returnToTidal: 3),
+      ),
+      _ => TidalStudio(
+        openStore: _indexOf(ShellTab.repository) == null
+            ? null
+            : () => _openTidalShellTab(ShellTab.repository, returnToTidal: 4),
+      ),
+    };
+    final route = PageRouteBuilder<void>(
+      settings: RouteSettings(name: '/tidal/$index'),
+      transitionDuration: Duration.zero,
+      reverseTransitionDuration: Duration.zero,
+      pageBuilder: (_, _, _) => page,
+    );
+    _tidalRoute = route;
+    setState(() => _tidalPage = index);
+    unawaited(nav.pushAndRemoveUntil(route, (r) => r.isFirst));
+    unawaited(
+      route.popped.whenComplete(() {
+        if (mounted && identical(_tidalRoute, route)) {
+          setState(() {
+            _tidalRoute = null;
+            _tidalPage = null;
+          });
+        }
+      }),
+    );
+  }
+
+  void _selectTidal(int index) {
+    _tidalReturnPage = null;
+    final request = ++_tidalRequest;
+
+    if (index == 0) {
+      _clearTidalRoute();
+      _onShellTabRequested(ShellTab.home);
       return;
     }
-    _onNavTap(0);
+    if (index == 2) {
+      if (_tidalPage != null) _clearTidalRoute();
+      if (_tabAt(_currentIndex) == ShellTab.search) {
+        _resetSearchToMain();
+      } else {
+        _onShellTabRequested(ShellTab.search);
+      }
+      return;
+    }
+    final activeRoute = _tidalRoute;
+    if (_tabAt(_currentIndex) == ShellTab.home &&
+        _tidalPage == index &&
+        activeRoute != null &&
+        activeRoute.isActive) {
+      _homeTabNavigatorKey.currentState?.popUntil(
+        (route) => identical(route, activeRoute),
+      );
+      return;
+    }
+    if (_currentIndex != 0) _onNavTap(0, resetHome: false);
+    final nav = _homeTabNavigatorKey.currentState;
+    if (nav != null) {
+      _mountTidalRoute(nav, index);
+      return;
+    }
     setState(() => _tidalPage = index);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || request != _tidalRequest) return;
-      final nav = _homeTabNavigatorKey.currentState;
-      if (nav == null) {
-        setState(() => _tidalPage = null);
-        return;
+      final deferredNav = _homeTabNavigatorKey.currentState;
+      if (deferredNav != null && _tidalRoute == null) {
+        _mountTidalRoute(deferredNav, index);
       }
-      nav.popUntil((route) => route.isFirst);
-      final page = switch (index) {
-        1 => const TidalUpdates(),
-        3 => TidalCollection(
-          recent: const TidalRecentActivity(),
-          openLibrary: () => open(ShellTab.library),
-          openRadio: _indexOf(ShellTab.radio) == null
-              ? null
-              : () => open(ShellTab.radio),
-        ),
-        _ => TidalStudio(
-          openStore: _indexOf(ShellTab.repository) == null
-              ? null
-              : () => open(ShellTab.repository),
-        ),
-      };
-      unawaited(
-        nav.push(MaterialPageRoute<void>(builder: (_) => page)).whenComplete(
-          () {
-            if (mounted && request == _tidalRequest) {
-              setState(() => _tidalPage = null);
-            }
-          },
-        ),
-      );
     });
   }
 
@@ -762,6 +845,17 @@ class _MainShellState extends ConsumerState<MainShell>
     if (_pageController.hasClients) _pageController.jumpToPage(_currentIndex);
     _playTabFadeThrough();
     _tabExitController.value = 1;
+    if (_currentIndex == 0 &&
+        _tidalPage != null &&
+        _tidalRoute == null &&
+        context.music?.tidal == true) {
+      final pending = _tidalPage!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _tidalPage != pending || _tidalRoute != null) return;
+        final nav = _homeTabNavigatorKey.currentState;
+        if (nav != null) _mountTidalRoute(nav, pending);
+      });
+    }
   }
 
   /// Fades the Material tab view in after a destination change: opacity on
@@ -895,6 +989,14 @@ class _MainShellState extends ConsumerState<MainShell>
 
     if (isSearchTab && _keyboardVisible) {
       FocusManager.instance.primaryFocus?.unfocus();
+      _lastBackPress = null;
+      return;
+    }
+
+    if (context.music?.tidal == true && _tidalReturnPage != null) {
+      final target = _tidalReturnPage!;
+      _tidalReturnPage = null;
+      _selectTidal(target);
       _lastBackPress = null;
       return;
     }
@@ -1423,26 +1525,35 @@ class _MainShellState extends ConsumerState<MainShell>
       );
     }
 
-    final shell = SelectionOverlayHost(
-      bottomBarKey: _bottomBarKey,
-      child: BackButtonListener(
-        onBackButtonPressed: () async {
-          await _handleBackPress();
+    final shell = NotificationListener<TidalDestinationNotification>(
+      onNotification: (notification) {
+        if (context.music?.tidal == true && !isDesktopPlatform) {
+          _selectTidal(notification.index);
           return true;
-        },
-        child: Consumer(
-          child: pageView,
-          builder: (context, ref, pageView) => _mobileScaffold(
-            context,
-            ref,
-            pageView: pageView!,
-            destinations: _navigationDestinations(
-              tabs: order,
-              queuedCount: _watchQueuedCount(ref),
-              repoUpdatesCount: _watchRepoUpdatesCount(ref),
+        }
+        return false;
+      },
+      child: SelectionOverlayHost(
+        bottomBarKey: _bottomBarKey,
+        child: BackButtonListener(
+          onBackButtonPressed: () async {
+            await _handleBackPress();
+            return true;
+          },
+          child: Consumer(
+            child: pageView,
+            builder: (context, ref, pageView) => _mobileScaffold(
+              context,
+              ref,
+              pageView: pageView!,
+              destinations: _navigationDestinations(
+                tabs: order,
+                queuedCount: _watchQueuedCount(ref),
+                repoUpdatesCount: _watchRepoUpdatesCount(ref),
+              ),
+              selectedDestination: selectedDestination,
+              maxIndex: maxIndex,
             ),
-            selectedDestination: selectedDestination,
-            maxIndex: maxIndex,
           ),
         ),
       ),

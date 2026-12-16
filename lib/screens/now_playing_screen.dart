@@ -12,6 +12,7 @@ import 'package:mornye/controllers/player_track_navigation.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart' show playerCoverFadeStart;
+import 'package:mornye/providers/artist_picture_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
@@ -21,6 +22,7 @@ import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
+import 'package:mornye/screens/tidal_pages.dart' show TidalCircleButton;
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
@@ -754,8 +756,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       : Brightness.dark,
                 )
               : null,
-          toolbarHeight: mornyeToolbarHeight ?? kToolbarHeight,
+          toolbarHeight: tidal ? 64 : mornyeToolbarHeight ?? kToolbarHeight,
           automaticallyImplyLeading: false,
+          leadingWidth: tidal ? 72 : null,
           title: tidal
               ? null
               : mornye
@@ -814,22 +817,55 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           centerTitle: true,
           leading: mornye && !widget.embedded
               ? null
+              : tidal
+              ? Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 16),
+                  child: Consumer(
+                    builder: (context, ref, _) {
+                      final artistName = mediaItem.artist?.trim() ?? '';
+                      final artistPic = artistName.isEmpty
+                          ? null
+                          : ref
+                                .watch(savedArtistPictureProvider(artistName))
+                                .value;
+                      return AppIconButton(
+                        key: const ValueKey('now-playing-minimize'),
+                        tooltip: _minimizeTooltip(context),
+                        padding: EdgeInsets.zero,
+                        onPressed: _minimize,
+                        icon: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              width: 1,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(color: Colors.black38, blurRadius: 10),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: PlayerArtwork(
+                              artUri: artistPic ?? mediaItem.artUri?.toString(),
+                              colorScheme: colorScheme,
+                              cacheWidth: artistPic != null
+                                  ? 112
+                                  : PlayerArtwork.miniCacheWidth,
+                              iconSize: 20,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                )
               : AppIconButton(
                   key: const ValueKey('now-playing-minimize'),
                   tooltip: _minimizeTooltip(context),
                   color: overCover || mornye ? Colors.white : null,
-                  icon: tidal
-                      ? ClipOval(
-                          child: SizedBox.square(
-                            dimension: 40,
-                            child: PlayerArtwork(
-                              artUri: mediaItem.artUri?.toString(),
-                              colorScheme: colorScheme,
-                              cacheWidth: 96,
-                            ),
-                          ),
-                        )
-                      : const AppIcon(Icons.keyboard_arrow_down),
+                  icon: const AppIcon(Icons.keyboard_arrow_down),
                   onPressed: _minimize,
                 ),
           actions: tidal
@@ -839,8 +875,17 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       key: const ValueKey('music-lyrics-toggle'),
                       style: TextButton.styleFrom(
                         foregroundColor: Colors.white,
-                        backgroundColor: Colors.white12,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        backgroundColor: _currentPage == 1
+                            ? Colors.white.withValues(alpha: 0.28)
+                            : Colors.white.withValues(alpha: 0.14),
+                        minimumSize: const Size(0, 46),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        textStyle: Theme.of(context).textTheme.labelLarge
+                            ?.copyWith(
+                              fontSize: 14.5,
+                              fontWeight: FontWeight.w600,
+                            ),
                       ),
                       onPressed: _toggleMaterialLyrics,
                       child: Text(
@@ -850,15 +895,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Center(
                     child: AudioOutputButton(
                       color: Colors.white,
-                      backgroundColor: Colors.white12,
-                      width: 48,
+                      backgroundColor: Colors.white.withValues(alpha: 0.14),
+                      width: 46,
                     ),
                   ),
-                  const SizedBox(width: 18),
+                  const SizedBox(width: 22),
                 ]
               : mornye
               ? null
@@ -1057,54 +1102,59 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                         )
                       else if (tidal)
                         Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          padding: const EdgeInsets.fromLTRB(22, 4, 22, 10),
                           child: Row(
                             children: [
-                              IconButton.filledTonal(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white10,
-                                  foregroundColor: Colors.white,
-                                ),
+                              TidalCircleButton(
+                                size: 46,
                                 tooltip: context.l10n.nowPlayingUpNext,
-                                icon: const Icon(Icons.menu),
+                                icon: const Icon(Icons.menu, size: 22),
                                 onPressed: () =>
                                     _showQueueSheet(context, colorScheme),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 12),
                               Expanded(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      mediaItem.album?.trim().isNotEmpty == true
-                                          ? 'Álbum'
-                                          : 'Reproduzindo agora',
-                                      style: const TextStyle(
-                                        color: Colors.white60,
-                                        fontSize: 10,
+                                child: GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () =>
+                                      _showQueueSheet(context, colorScheme),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        mediaItem.album?.trim().isNotEmpty ==
+                                                true
+                                            ? 'Álbum'
+                                            : context.l10n.nowPlayingTitle,
+                                        style: TextStyle(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.58,
+                                          ),
+                                          fontSize: 11.5,
+                                        ),
                                       ),
-                                    ),
-                                    Text(
-                                      mediaItem.album?.trim().isNotEmpty == true
-                                          ? mediaItem.album!
-                                          : mediaItem.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
+                                      Text(
+                                        mediaItem.album?.trim().isNotEmpty ==
+                                                true
+                                            ? mediaItem.album!.trim()
+                                            : mediaItem.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
-                              LinkDevicesButton(color: Colors.white),
-                              IconButton.filledTonal(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white10,
-                                  foregroundColor: Colors.white,
-                                ),
+                              const LinkDevicesButton(color: Colors.white),
+                              TidalCircleButton(
+                                size: 46,
                                 tooltip: context.l10n.trackMetadataShare,
                                 icon: const Icon(
                                   Icons.share_outlined,
@@ -1116,15 +1166,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   artist: mediaItem.artist ?? '',
                                 ),
                               ),
-                              IconButton.filledTonal(
-                                style: IconButton.styleFrom(
-                                  backgroundColor: Colors.white10,
-                                  foregroundColor: Colors.white,
-                                ),
+                              const SizedBox(width: 10),
+                              TidalCircleButton(
+                                size: 46,
                                 tooltip: MaterialLocalizations.of(
                                   context,
                                 ).moreButtonTooltip,
-                                icon: const Icon(Icons.more_horiz),
+                                icon: const Icon(Icons.more_horiz, size: 22),
                                 onPressed: () => _showMoreActions(
                                   context: context,
                                   mediaItem: mediaItem,
@@ -1292,33 +1340,36 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       fit: StackFit.expand,
                       children: [
                         IgnorePointer(
-                          child: ClipRect(
-                            child: ImageFiltered(
-                              imageFilter: ImageFilter.blur(
-                                sigmaX: 35,
-                                sigmaY: 35,
-                              ),
-                              child: Transform.scale(
-                                scale: 1.25,
-                                child: PlayerArtwork(
-                                  artUri: mediaItem.artUri.toString(),
-                                  colorScheme: colorScheme,
-                                  cacheWidth: 112,
+                          child: RepaintBoundary(
+                            child: ClipRect(
+                              child: ImageFiltered(
+                                imageFilter: ImageFilter.blur(
+                                  sigmaX: 55,
+                                  sigmaY: 55,
+                                ),
+                                child: Transform.scale(
+                                  scale: 1.35,
+                                  child: PlayerArtwork(
+                                    artUri: mediaItem.artUri.toString(),
+                                    colorScheme: colorScheme,
+                                    cacheWidth: PlayerArtwork.miniCacheWidth,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                        const DecoratedBox(
+                        DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                Colors.black45,
-                                Colors.black38,
-                                Colors.black87,
+                                Colors.black.withValues(alpha: 0.42),
+                                Colors.black.withValues(alpha: 0.50),
+                                Colors.black.withValues(alpha: 0.78),
                               ],
+                              stops: const [0.0, 0.55, 1.0],
                             ),
                           ),
                         ),

@@ -7,7 +7,9 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/system_volume_provider.dart';
+import 'package:mornye/screens/tidal_pages.dart' show TidalSliderThumbShape;
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_slider.dart';
@@ -199,14 +201,18 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
             ? EdgeInsets.zero
             : widget.compact
             ? const EdgeInsetsDirectional.fromSTEB(12, 0, 12.5, 0)
+            : context.music?.tidal == true && !context.isMornye
+            ? const EdgeInsets.symmetric(horizontal: 24)
             : const EdgeInsets.symmetric(horizontal: 28),
         child: !context.isMornye
-            ? _materialSlider(
-                context,
-                value,
-                enabled: volume != null,
-                level: percentage(value),
-              )
+            ? (context.music?.tidal == true
+                  ? _tidalSlider(context, value, enabled: volume != null)
+                  : _materialSlider(
+                      context,
+                      value,
+                      enabled: volume != null,
+                      level: percentage(value),
+                    ))
             : widget.trackOnly
             ? IgnorePointer(
                 ignoring: volume == null,
@@ -276,6 +282,68 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
       ),
     );
     return DesktopVolumeScroll(child: control);
+  }
+
+  Widget _tidalSlider(
+    BuildContext context,
+    double value, {
+    required bool enabled,
+  }) {
+    void release() {
+      if (!_dragging) return;
+      _dragging = false;
+      if (!_writing && mounted) setState(() => _preview = null);
+    }
+
+    return Row(
+      children: [
+        AppIcon(
+          value <= 0 ? Icons.volume_mute_rounded : Icons.volume_down_rounded,
+          size: 18,
+          color: Colors.white.withValues(alpha: 0.50),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: IgnorePointer(
+            ignoring: !enabled,
+            child: Opacity(
+              opacity: enabled ? 1 : 0.4,
+              child: Listener(
+                onPointerDown: (_) => _startGesture(),
+                onPointerUp: (_) => release(),
+                onPointerCancel: (_) => release(),
+                child: SliderTheme(
+                  data: SliderThemeData(
+                    trackHeight: 3,
+                    activeTrackColor: Colors.white.withValues(alpha: 0.85),
+                    inactiveTrackColor: Colors.white.withValues(alpha: 0.20),
+                    thumbColor: Colors.white,
+                    thumbShape: const TidalSliderThumbShape(
+                      thumbSize: Size(6, 14),
+                    ),
+                    trackShape: const RoundedRectSliderTrackShape(),
+                    overlayShape: const RoundSliderOverlayShape(
+                      overlayRadius: 16,
+                    ),
+                  ),
+                  child: Slider(
+                    value: value,
+                    onChanged: enabled ? _request : null,
+                    onChangeEnd: _end,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        AppIcon(
+          Icons.volume_up_rounded,
+          size: 18,
+          color: Colors.white.withValues(alpha: 0.50),
+        ),
+      ],
+    );
   }
 
   /// The expressive slider has no drag-start callback, so the pointer marks

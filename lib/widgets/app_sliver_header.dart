@@ -223,7 +223,7 @@ class AppSliverHeader extends StatelessWidget {
         pinned: true,
         automaticallyImplyLeading: false,
         toolbarHeight: root ? 76 : 58,
-        centerTitle: music.tidal,
+        centerTitle: false,
         titleSpacing: showLeading ? 0 : 18,
         leading: showLeading
             ? (leading ?? BackButton(onPressed: onBack))
@@ -233,9 +233,17 @@ class AppSliverHeader extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontWeight: music.tidal ? FontWeight.w600 : FontWeight.w800,
-            letterSpacing: music.tidal ? 0.2 : -.7,
-            fontSize: root ? (music.deezer ? 32 : 27) : (music.tidal ? 18 : 21),
+            fontWeight: music.tidal
+                ? (root ? FontWeight.w800 : FontWeight.w700)
+                : FontWeight.w800,
+            letterSpacing: music.tidal ? (root ? -0.8 : -0.2) : -.7,
+            fontSize: root
+                ? (music.deezer
+                      ? 32
+                      : music.tidal
+                      ? 29
+                      : 27)
+                : (music.tidal ? 17 : 21),
           ),
         ),
         actions: [

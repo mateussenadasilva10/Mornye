@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/download_item.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/explore_provider.dart';
@@ -27,10 +28,12 @@ import 'package:mornye/widgets/profile_avatar.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
+import 'package:mornye/screens/tidal_pages.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart';
@@ -83,6 +86,7 @@ void main() {
     required bool mornye,
     Stream<MediaItem?>? items,
     ValueNotifier<bool>? style,
+    ValueNotifier<ThemeData>? customTheme,
     AppSettings settings = const AppSettings(
       searchProvider: 'example',
       hasSearchedBefore: true,
@@ -127,17 +131,29 @@ void main() {
           desktopSidebarPlaylistsProvider.overrideWithValue(const []),
           desktopSidebarProfileProvider.overrideWithValue(null),
         ],
-        child: ValueListenableBuilder<bool>(
-          valueListenable: mornyeStyle,
-          builder: (context, mornye, _) => MaterialApp.router(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : AppTheme.dark(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: router,
-          ),
-        ),
+        child: customTheme != null
+            ? ValueListenableBuilder<ThemeData>(
+                valueListenable: customTheme,
+                builder: (context, theme, _) => MaterialApp.router(
+                  theme: theme,
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  routerConfig: router,
+                ),
+              )
+            : ValueListenableBuilder<bool>(
+                valueListenable: mornyeStyle,
+                builder: (context, mornye, _) => MaterialApp.router(
+                  theme: mornye
+                      ? MornyeTheme.build(Brightness.dark)
+                      : AppTheme.dark(),
+                  localizationsDelegates:
+                      AppLocalizations.localizationsDelegates,
+                  supportedLocales: AppLocalizations.supportedLocales,
+                  routerConfig: router,
+                ),
+              ),
       ),
     );
     await tester.pump();
@@ -863,6 +879,93 @@ void main() {
     expect(to, everyElement(tinted.withValues(alpha: tinted.a * 0.72)));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'TIDAL dock switches destinations, resets nested routes, and cleans up on theme switch',
+    (tester) async {
+      final tidalTheme = AppThemeStyle.tidal.musicTheme!.build(
+        useSystemFont: false,
+      );
+      for (final nextTheme in [
+        AppTheme.dark(),
+        MornyeTheme.build(Brightness.dark),
+      ]) {
+        final theme = ValueNotifier<ThemeData>(tidalTheme);
+        await pumpShell(
+          tester,
+          desktop: false,
+          mornye: false,
+          customTheme: theme,
+        );
+        expect(find.byType(TidalDock), findsOneWidget);
+
+        // Dispatch notification from Início to switch to Atualizações.
+        const TidalDestinationNotification(
+          1,
+        ).dispatch(tester.element(find.byType(HomeTab)));
+        await settle(tester);
+        expect(find.byType(TidalUpdates), findsOneWidget);
+
+        // Switch through Coleção (3), Studio (4), Busca (2), Início (0).
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-3')));
+        await settle(tester);
+        expect(find.byType(TidalCollection), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-4')));
+        await settle(tester);
+        expect(find.byType(TidalStudio), findsOneWidget);
+
+        // Open nested Settings inside Studio, then re-tap Studio to pop back.
+        await tester.tap(find.byTooltip('Configurações'));
+        await settle(tester);
+        expect(find.byType(TidalSettings), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-4')));
+        await settle(tester);
+        expect(find.byType(TidalSettings), findsNothing);
+        expect(find.byType(TidalStudio), findsOneWidget);
+
+        // Switch to Busca (2) and back to Início (0).
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-2')));
+        await settle(tester);
+        expect(find.byType(TidalStudio), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-0')));
+        await settle(tester);
+        expect(find.byType(HomeTab).hitTestable(), findsOneWidget);
+
+        // Push Studio -> Settings -> probe page, then switch theme away from TIDAL.
+        await tester.tap(find.byKey(const ValueKey('tidal-dock-4')));
+        await settle(tester);
+        await tester.tap(find.byTooltip('Configurações'));
+        await settle(tester);
+        unawaited(
+          ShellNavigationService.homeTabNavigatorKey.currentState!.push(
+            MaterialPageRoute<void>(builder: (_) => _ProbePage([0])),
+          ),
+        );
+        await settle(tester);
+        expect(find.byType(_ProbePage), findsOneWidget);
+
+        theme.value = nextTheme;
+        await settle(tester);
+        await settle(tester);
+        // Still on probe page; popping reveals SettingsTab (not TidalStudio),
+        // and popping again returns cleanly to HomeTab.
+        ShellNavigationService.homeTabNavigatorKey.currentState?.pop();
+        await settle(tester);
+        expect(find.byType(TidalStudio, skipOffstage: false), findsNothing);
+        if (ShellNavigationService.homeTabNavigatorKey.currentState?.canPop() ==
+            true) {
+          ShellNavigationService.homeTabNavigatorKey.currentState!.pop();
+          await settle(tester);
+        }
+        expect(find.byType(HomeTab).hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+        theme.dispose();
+        await tester.pumpWidget(const SizedBox());
+      }
+    },
+  );
 }
 
 /// Answers each cover's scheme at once, without decoding an image.

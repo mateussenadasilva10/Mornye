@@ -165,7 +165,7 @@ class _HomeQuickPlay extends ConsumerWidget {
           if (music.tidal) {
             return SizedBox(
               key: const ValueKey('music-quick-play'),
-              height: 72,
+              height: 74,
               child: ListView.separated(
                 padding: EdgeInsets.symmetric(horizontal: inset),
                 scrollDirection: Axis.horizontal,
@@ -175,27 +175,32 @@ class _HomeQuickPlay extends ConsumerWidget {
                   final song = songs[i];
                   return SizedBox(
                     key: ValueKey('home-quick-play-${song.id}'),
-                    width: width * .59,
+                    width: width * .54,
                     child: Material(
-                      color: const Color(0xff151515),
-                      borderRadius: BorderRadius.circular(6),
+                      color: const Color(0xff141416),
+                      borderRadius: BorderRadius.circular(8),
+                      clipBehavior: Clip.antiAlias,
                       child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
                         onTap: () =>
                             _homePlayLibraryItems(context, ref, songs, i),
                         child: Padding(
-                          padding: const EdgeInsets.all(9),
+                          padding: const EdgeInsets.all(10),
                           child: Row(
                             children: [
-                              SizedBox.square(
-                                dimension: 48,
-                                child: _homeLibraryCover(
-                                  song,
-                                  colorScheme,
-                                  48,
-                                  150,
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(4),
+                                child: SizedBox.square(
+                                  dimension: 52,
+                                  child: _homeLibraryCover(
+                                    song,
+                                    colorScheme,
+                                    52,
+                                    156,
+                                  ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -206,17 +211,19 @@ class _HomeQuickPlay extends ConsumerWidget {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 13,
                                         fontWeight: FontWeight.w700,
+                                        color: Colors.white,
                                       ),
                                     ),
+                                    const SizedBox(height: 2),
                                     Text(
                                       song.artistName,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
-                                        fontSize: 11,
-                                        color: Colors.white60,
+                                        fontSize: 12,
+                                        color: kTidalMutedText,
                                       ),
                                     ),
                                   ],

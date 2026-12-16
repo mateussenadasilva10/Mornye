@@ -8,6 +8,7 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/screens/tidal_pages.dart' show TidalSliderThumbShape;
 import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -104,6 +105,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
     // and repeat at the timeline's ends; its phone player has them in the queue.
     final desktopMornye = mornye && edgeAligned;
     final music = context.music;
+    final tidal = music?.tidal == true;
     final showModes =
         kind.isSong && showPlaybackModes && (!mornye || edgeAligned);
     final skipSize = desktopMornye ? 30.0 : 40.0;
@@ -114,9 +116,16 @@ class PlayerPlaybackControls extends ConsumerWidget {
         : (isPlaying ? 60.0 : 54.0);
     // The desktop times are faint, white at 31% in the reference app.
     final timeStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
-      fontSize: desktopMornye ? 10 : null,
+      fontSize: desktopMornye
+          ? 10
+          : tidal
+          ? 11.5
+          : null,
+      fontFeatures: tidal ? const [FontFeature.tabularFigures()] : null,
       color: desktopMornye
           ? colorScheme.onSurface.withValues(alpha: 0.31)
+          : tidal
+          ? Colors.white.withValues(alpha: 0.60)
           : colorScheme.onSurfaceVariant,
     );
     // Time runs left to right in every language: the timeline and the
@@ -155,15 +164,23 @@ class PlayerPlaybackControls extends ConsumerWidget {
                             ? 0
                             : mornye
                             ? _mornyeTimelinePadding
+                            : tidal
+                            ? 24
                             : 16,
                       ),
                       child: Column(
                         children: [
                           SliderTheme(
                             data: SliderThemeData(
-                              trackHeight: music == null ? 4 : 3,
+                              trackHeight: tidal
+                                  ? 4
+                                  : music == null
+                                  ? 4
+                                  : 3,
                               activeTrackColor: mornye
                                   ? colorScheme.onSurface
+                                  : tidal
+                                  ? Colors.white
                                   : colorScheme.primary,
                               // Material matches the volume slider's M3 inactive
                               // track below it.
@@ -171,17 +188,28 @@ class PlayerPlaybackControls extends ConsumerWidget {
                                   ? colorScheme.onSurface.withValues(
                                       alpha: 0.18,
                                     )
+                                  : tidal
+                                  ? Colors.white.withValues(alpha: 0.22)
                                   : colorScheme.secondaryContainer,
                               thumbColor: mornye
                                   ? colorScheme.onSurface
+                                  : tidal
+                                  ? Colors.white
                                   : colorScheme.primary,
+                              trackShape: tidal
+                                  ? const RoundedRectSliderTrackShape()
+                                  : null,
                               // A 7dp thumb was hard to grab; 10dp with a 24dp overlay
                               // gives the drag gesture a full-size target.
-                              thumbShape: RoundSliderThumbShape(
-                                enabledThumbRadius: music == null ? 10 : 6,
-                              ),
-                              overlayShape: const RoundSliderOverlayShape(
-                                overlayRadius: 24,
+                              thumbShape: tidal
+                                  ? const TidalSliderThumbShape()
+                                  : RoundSliderThumbShape(
+                                      enabledThumbRadius: music == null
+                                          ? 10
+                                          : 6,
+                                    ),
+                              overlayShape: RoundSliderOverlayShape(
+                                overlayRadius: tidal ? 18 : 24,
                               ),
                             ),
                             child: PlaybackSeekSlider(
@@ -191,20 +219,24 @@ class PlayerPlaybackControls extends ConsumerWidget {
                               onSeek: controller.seek,
                               preview: seekPreview,
                               playing: isPlaying && !isLoading,
-                              edgeAligned: edgeAligned,
+                              edgeAligned: edgeAligned || tidal,
                             ),
                           ),
-                          if (!mornye) const SizedBox(height: 8),
+                          if (!mornye && !tidal) const SizedBox(height: 8),
                           // Mornye sets the times and the pill between them
                           // close under the track, inside its touch band.
                           Transform.translate(
                             offset: Offset(
                               0,
-                              mornye ? -mornyeTimelineLineLift : 0,
+                              mornye
+                                  ? -mornyeTimelineLineLift
+                                  : tidal
+                                  ? -4
+                                  : 0,
                             ),
                             child: Padding(
                               padding: EdgeInsets.symmetric(
-                                horizontal: edgeAligned
+                                horizontal: edgeAligned || tidal
                                     ? 0
                                     : mornye
                                     ? MornyePlayerSlider.horizontalInset
@@ -235,6 +267,8 @@ class PlayerPlaybackControls extends ConsumerWidget {
                                       Text(
                                         spoken
                                             ? formatPlayerClock(elapsedSeconds)
+                                            : tidal
+                                            ? _tidalClock(elapsedSeconds)
                                             : formatClock(elapsedSeconds),
                                         style: timeStyle,
                                       ),
@@ -261,6 +295,8 @@ class PlayerPlaybackControls extends ConsumerWidget {
                                             ? formatPlayerClock(
                                                 duration.inSeconds,
                                               )
+                                            : tidal
+                                            ? _tidalClock(duration.inSeconds)
                                             : formatClock(duration.inSeconds),
                                         style: timeStyle,
                                       ),
@@ -321,12 +357,14 @@ class PlayerPlaybackControls extends ConsumerWidget {
             LayoutBuilder(
               builder: (context, constraints) {
                 final diameter = compact || constraints.maxWidth < 320
-                    ? 54.0
+                    ? (music.tidal ? 56.0 : 54.0)
                     : music.tidal
-                    ? 68.0
+                    ? 70.0
                     : 72.0;
                 final row = Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  mainAxisAlignment: music.tidal
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.spaceEvenly,
                   children: [
                     if (showModes)
                       PlayerPlaybackModeButton(
@@ -335,7 +373,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
                       ),
                     AppIconButton(
                       tooltip: previousTooltip,
-                      iconSize: 34,
+                      iconSize: music.tidal ? 38 : 34,
                       color: Colors.white,
                       icon: const AppIcon(Icons.skip_previous),
                       onPressed: controller.previous,
@@ -347,7 +385,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         tooltip: isPlaying
                             ? l10n.actionPause
                             : l10n.tooltipPlay,
-                        iconSize: diameter * (music.tidal ? .8 : .56),
+                        iconSize: diameter * (music.tidal ? .85 : .56),
                         style: IconButton.styleFrom(
                           shape: const CircleBorder(),
                           backgroundColor: music.tidal
@@ -361,9 +399,11 @@ class PlayerPlaybackControls extends ConsumerWidget {
                               : Colors.black,
                         ),
                         icon: isLoading
-                            ? const AppLoadingIndicator(
+                            ? AppLoadingIndicator(
                                 size: 22,
-                                color: Colors.black,
+                                color: music.tidal
+                                    ? Colors.white
+                                    : Colors.black,
                               )
                             : AppIcon(
                                 isPlaying ? Icons.pause : Icons.play_arrow,
@@ -375,7 +415,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
                     ),
                     AppIconButton(
                       tooltip: nextTooltip,
-                      iconSize: 34,
+                      iconSize: music.tidal ? 38 : 34,
                       color: Colors.white,
                       icon: const AppIcon(Icons.skip_next),
                       onPressed: controller.next,
@@ -387,12 +427,18 @@ class PlayerPlaybackControls extends ConsumerWidget {
                       ),
                   ],
                 );
+                final paddedRow = music.tidal
+                    ? Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: row,
+                      )
+                    : row;
                 final minimum = diameter + (showModes ? 208 : 104);
                 return constraints.maxWidth >= minimum
-                    ? row
+                    ? paddedRow
                     : FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: SizedBox(width: minimum, child: row),
+                        child: SizedBox(width: minimum, child: paddedRow),
                       );
               },
             )
@@ -801,6 +847,44 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
     final onPressed = enabled ? toggle : null;
     final music = context.music;
     if (music != null) {
+      if (music.tidal) {
+        return Semantics(
+          toggled: selected,
+          child: SizedBox(
+            width: 48,
+            height: 48,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AppIconButton(
+                  color: selected
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.45),
+                  iconSize: 22,
+                  tooltip: tooltip,
+                  icon: AppIcon(icon),
+                  onPressed: onPressed,
+                ),
+                if (selected)
+                  const Positioned(
+                    bottom: 6,
+                    child: IgnorePointer(
+                      child: SizedBox.square(
+                        dimension: 4,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      }
       return Semantics(
         toggled: selected,
         child: AppIconButton(
@@ -1045,7 +1129,7 @@ class _QualityBadge extends ConsumerWidget {
     if (text == null || text.isEmpty) return const SizedBox.shrink();
     final radius = BorderRadius.circular(
       tidal
-          ? 5
+          ? 6
           : mornye
           ? 6
           : 20,
@@ -1054,21 +1138,31 @@ class _QualityBadge extends ConsumerWidget {
       padding: EdgeInsets.symmetric(
         horizontal: plain
             ? 4
+            : tidal
+            ? 8
             : mornye
             ? 8
             : 10,
         vertical: plain
             ? 0
+            : tidal
+            ? 3
             : mornye
             ? 3
             : 5,
       ),
       decoration: BoxDecoration(
         border: tidal
-            ? Border.all(color: tier ? const Color(0xffdbbe82) : Colors.white38)
+            ? Border.all(
+                color: (tier ? const Color(0xffdbbe82) : Colors.white)
+                    .withValues(alpha: 0.42),
+                width: 0.8,
+              )
             : null,
         color: tidal
-            ? Colors.black
+            ? (tier ? const Color(0xffedcf94) : Colors.white).withValues(
+                alpha: 0.10,
+              )
             : plain
             ? null
             : mornye
@@ -1097,7 +1191,9 @@ class _QualityBadge extends ConsumerWidget {
             AppIcon.adaptive(
               Icons.graphic_eq,
               size: mornye ? 13 : 14,
-              color: colorScheme.onSurfaceVariant,
+              color: tidal
+                  ? Colors.white.withValues(alpha: 0.82)
+                  : colorScheme.onSurfaceVariant,
             ),
           SizedBox(width: mornye ? 5 : 6),
           Flexible(
@@ -1106,9 +1202,15 @@ class _QualityBadge extends ConsumerWidget {
               maxLines: tidal ? 2 : 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: plain ? 10 : 12,
+                fontSize: plain
+                    ? 10
+                    : tidal
+                    ? 10.5
+                    : 12,
                 fontWeight: mornye ? FontWeight.w500 : null,
-                color: colorScheme.onSurfaceVariant,
+                color: tidal
+                    ? Colors.white.withValues(alpha: 0.88)
+                    : colorScheme.onSurfaceVariant,
                 letterSpacing: 0.2,
               ),
             ),
@@ -1142,4 +1244,12 @@ class _QualityBadge extends ConsumerWidget {
       ),
     );
   }
+}
+
+String _tidalClock(int seconds) {
+  final total = seconds < 0 ? 0 : seconds;
+  final minutes = total ~/ 60;
+  final secs = total % 60;
+  return '${minutes.toString().padLeft(2, '0')}:'
+      '${secs.toString().padLeft(2, '0')}';
 }

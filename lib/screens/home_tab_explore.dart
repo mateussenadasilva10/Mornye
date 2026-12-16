@@ -46,7 +46,11 @@ extension _HomeTabExploreUI on _HomeTabState {
           child: Text(
             section.title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontSize: isTablet ? 20 : null,
+              fontSize: context.music != null
+                  ? (context.music!.tidal ? 19 : 22)
+                  : isTablet
+                  ? 20
+                  : null,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -172,7 +176,9 @@ extension _HomeTabExploreUI on _HomeTabState {
     final cardSize = _exploreCardSize(context);
     final coverSize = _exploreCoverSize(context);
     final iconSize = cardSize * 0.3;
-    final coverRadius = BorderRadius.circular(isArtist ? coverSize / 2 : 10);
+    final coverRadius = BorderRadius.circular(
+      isArtist ? coverSize / 2 : context.music?.coverRadius ?? 10,
+    );
 
     return Semantics(
       button: true,

@@ -171,7 +171,12 @@ class MaterialPlayerLayout extends StatelessWidget {
                         userScale: AdaptiveUiScale.userOf(context),
                       ),
                       math.min(
-                        area.maxWidth - (context.music == null ? 64 : 40),
+                        area.maxWidth -
+                            (context.music == null
+                                ? 64
+                                : context.music!.tidal
+                                ? 50
+                                : 40),
                         area.maxHeight - (context.music == null ? 24 : 8),
                       ),
                     ),
@@ -463,6 +468,9 @@ class MaterialPlayerLayout extends StatelessWidget {
                                               context,
                                             ).textTheme.headlineSmall)
                                       ?.copyWith(
+                                        fontSize: music?.tidal == true
+                                            ? 17
+                                            : null,
                                         fontWeight: music?.deezer == true
                                             ? FontWeight.w800
                                             : FontWeight.bold,
@@ -534,7 +542,10 @@ class MaterialPlayerLayout extends StatelessWidget {
                 ),
               // Outside the crossfade: the line keeps its row from one
               // song to the next, so a skip moves nothing around it.
-              if (kind.isSong && !showLyrics && !compact)
+              if (kind.isSong &&
+                  !showLyrics &&
+                  !compact &&
+                  music?.tidal != true)
                 PlayerLyricPreview(
                   metadata: metadata,
                   seekPreview: seekPreview,

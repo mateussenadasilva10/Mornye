@@ -1,5 +1,6 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -178,6 +179,12 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
                         controller: controller,
                         isScrollable: true,
                         tabAlignment: TabAlignment.start,
+                        indicatorPadding: context.music == null
+                            ? EdgeInsets.zero
+                            : const EdgeInsets.symmetric(
+                                vertical: 5,
+                                horizontal: 3,
+                              ),
                         tabs: [for (final label in labels) Tab(text: label)],
                       ),
               ),

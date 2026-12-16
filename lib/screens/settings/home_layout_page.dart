@@ -6,6 +6,7 @@ import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/home_sections.dart';
@@ -85,6 +86,7 @@ class HomeLayoutPage extends ConsumerWidget {
     final player = ref.watch(playerUiEnabledProvider);
     bool available(HomeSection section) => section.availableIn(
       mornye: mornye,
+      tidal: context.music?.tidal == true,
       player: player,
       radio: settings.showRadioTab,
       desktop: isDesktopPlatform,

@@ -490,6 +490,13 @@ class ConnectedGroupRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (context.isMornye) return child;
+    if (context.music case final music?) {
+      return _MusicListRow(
+        music: music,
+        last: index == count - 1,
+        child: child,
+      );
+    }
     return Padding(
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 4 : 2, 16, 0),
       child: _ConnectedRowsScope(
@@ -554,6 +561,13 @@ class SliverSettingsGroup extends StatelessWidget {
     itemBuilder: (context, index) {
       final first = index == 0;
       final last = index == itemCount - 1;
+      if (context.music case final music?) {
+        return _MusicListRow(
+          music: music,
+          last: last,
+          child: itemBuilder(context, index),
+        );
+      }
       final mornye = context.isMornye;
       // A computer's run is one of its Settings group boxes.
       final desktop = MornyeSettingsTheme.desktopList(context);
@@ -581,6 +595,41 @@ class SliverSettingsGroup extends StatelessWidget {
               child: _ConnectedRowsScope(child: row),
             );
     },
+  );
+}
+
+class _MusicListRow extends StatelessWidget {
+  const _MusicListRow({
+    required this.music,
+    required this.last,
+    required this.child,
+  });
+  final MusicTheme music;
+  final bool last;
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: music.deezer && !last ? 8 : 0),
+    child: Material(
+      color: music.deezer ? const Color(0xff211931) : Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      borderRadius: BorderRadius.circular(music.deezer ? music.cardRadius : 0),
+      child: _ConnectedRowsScope(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            child,
+            if (music.tidal && !last)
+              const Divider(
+                height: 1,
+                indent: 16,
+                endIndent: 16,
+                color: Colors.white12,
+              ),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

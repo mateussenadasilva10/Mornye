@@ -34,19 +34,32 @@ Iterable<(String, TextStyle, List<LyricWord>, bool)> _lyricSupplements(
 TextStyle _primaryLyricStyle(BuildContext context, {bool background = false}) =>
     DefaultTextStyle.of(context).style.merge(
       (Theme.of(context).textTheme.headlineSmall ?? const TextStyle()).copyWith(
-        fontSize: context.isMornye
+        fontSize: context.music != null && !isDesktopPlatform
+            ? (context.music!.tidal
+                      ? 25.0
+                      : context.music!.spotify
+                      ? 28.0
+                      : 30.0) *
+                  (background ? 0.7 : 1)
+            : context.isMornye
             ? _mornyeLyricFontSize * (background ? 0.68 : 1)
             : background
             ? _materialBackgroundLyricFontSize
             : _materialLyricFontSize,
         height: context.tokens.lyricsLineHeight,
-        fontWeight: FontWeight.bold,
+        fontWeight: context.music == null
+            ? FontWeight.bold
+            : context.music!.tidal
+            ? FontWeight.w600
+            : FontWeight.w800,
       ),
     );
 
 TextAlign _lyricTextAlign(BuildContext context, LyricLine line) {
   final voice = line.voice;
-  if (voice == null) return TextAlign.start;
+  if (voice == null) {
+    return context.music?.deezer == true ? TextAlign.center : TextAlign.start;
+  }
   // The lead voice keeps the reading start, so duets mirror in right-to-left
   // layouts.
   if (voice.isGroup) return TextAlign.start;

@@ -106,6 +106,8 @@ import 'package:mornye/screens/music_recognition_screen.dart';
 import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
+import 'package:mornye/screens/tidal_pages.dart';
+import 'package:mornye/widgets/song_share_sheet.dart';
 import 'package:mornye/services/album_completeness.dart';
 import 'package:mornye/services/home_recommendations.dart'
     show homeRecommendationShelvesApart;
@@ -1135,7 +1137,16 @@ class _HomeTabState extends ConsumerState<HomeTab>
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              if (searchToolbar)
+              if (context.music?.tidal == true && !isDesktopPlatform)
+                SliverToBoxAdapter(
+                  child: SafeArea(
+                    bottom: false,
+                    child: _showsSearch
+                        ? const SizedBox.shrink()
+                        : const TidalHomeHeader(),
+                  ),
+                )
+              else if (searchToolbar)
                 _buildDesktopSearchToolbarSliver()
               else
                 _buildHeaderSliver(greeting: greeting),
@@ -1144,6 +1155,21 @@ class _HomeTabState extends ConsumerState<HomeTab>
               AppRefreshIndicator.sliver(enabled: showExplore || showFeedError),
               if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
               if (_showsSearch && !searchToolbar) _buildSearchBarSliver(),
+              if (_showsSearch &&
+                  context.music?.tidal == true &&
+                  !isDesktopPlatform &&
+                  !hasSearchInput &&
+                  !_searchFocusNode.hasFocus &&
+                  !_searchingLibrary)
+                SliverToBoxAdapter(
+                  child: TidalBrowse(
+                    onQuery: (query) {
+                      _urlController.text = query;
+                      _liveSearchDebounce?.cancel();
+                      _performSearch(query);
+                    },
+                  ),
+                ),
               _buildHomeIntroSliver(
                 sectionMotion: sectionMotion,
                 colorScheme: colorScheme,

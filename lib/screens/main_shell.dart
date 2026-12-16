@@ -36,6 +36,7 @@ import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
+import 'package:mornye/screens/tidal_pages.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
@@ -631,6 +632,57 @@ class _MainShellState extends ConsumerState<MainShell>
     } finally {
       _settingsPageOpen = false;
     }
+  }
+
+  int? _tidalPage;
+  int _tidalRequest = 0;
+  void _selectTidal(int index) {
+    final request = ++_tidalRequest;
+    void open(ShellTab tab) {
+      _homeTabNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+      setState(() => _tidalPage = null);
+      _onShellTabRequested(tab);
+    }
+
+    if (index == 0 || index == 2) {
+      open(index == 0 ? ShellTab.home : ShellTab.search);
+      return;
+    }
+    _onNavTap(0);
+    setState(() => _tidalPage = index);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || request != _tidalRequest) return;
+      final nav = _homeTabNavigatorKey.currentState;
+      if (nav == null) {
+        setState(() => _tidalPage = null);
+        return;
+      }
+      nav.popUntil((route) => route.isFirst);
+      final page = switch (index) {
+        1 => const TidalUpdates(),
+        3 => TidalCollection(
+          recent: const TidalRecentActivity(),
+          openLibrary: () => open(ShellTab.library),
+          openRadio: _indexOf(ShellTab.radio) == null
+              ? null
+              : () => open(ShellTab.radio),
+        ),
+        _ => TidalStudio(
+          openStore: _indexOf(ShellTab.repository) == null
+              ? null
+              : () => open(ShellTab.repository),
+        ),
+      };
+      unawaited(
+        nav.push(MaterialPageRoute<void>(builder: (_) => page)).whenComplete(
+          () {
+            if (mounted && request == _tidalRequest) {
+              setState(() => _tidalPage = null);
+            }
+          },
+        ),
+      );
+    });
   }
 
   void _onNavTap(int index, {bool resetHome = true}) {
@@ -1647,6 +1699,19 @@ class _MainShellState extends ConsumerState<MainShell>
                   ),
                 ),
               ),
+            );
+          }
+          if (context.music?.tidal == true && !useNavigationRail) {
+            final index = switch (_tabAt(_currentIndex)) {
+              ShellTab.home => _tidalPage ?? 0,
+              ShellTab.search => 2,
+              ShellTab.library || ShellTab.radio => 3,
+              _ => 4,
+            };
+            return TidalDock(
+              index: index,
+              onSelect: _selectTidal,
+              player: const MiniPlayer(),
             );
           }
           if (context.music != null) {

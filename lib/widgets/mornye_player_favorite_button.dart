@@ -1,6 +1,7 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
@@ -80,7 +81,13 @@ class _MornyePlayerFavoriteButtonState
     return Semantics(
       toggled: loved,
       child: MornyePlaybackButton(
-        icon: loved ? CupertinoIcons.star_fill : CupertinoIcons.star,
+        icon: context.music?.tidal == true
+            ? (loved
+                  ? CupertinoIcons.checkmark_circle_fill
+                  : CupertinoIcons.plus_circle)
+            : loved
+            ? CupertinoIcons.star_fill
+            : CupertinoIcons.star,
         tooltip: loved
             ? context.l10n.trackOptionRemoveFromLoved
             : context.l10n.trackOptionAddToLoved,

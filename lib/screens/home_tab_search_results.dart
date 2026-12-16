@@ -1158,12 +1158,16 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
       focusNode: _searchFocusNode,
       hintText: searchingLibrary
           ? context.l10n.librarySearchHint
+          : context.music?.tidal == true
+          ? 'Busca'
           : _getSearchHint(),
       clearTooltip: context.l10n.dialogClear,
       onClear: _clearAndRefresh,
       // Filtering the library needs neither the provider picker nor the
       // import actions.
-      prefixIcon: searchingLibrary
+      prefixIcon:
+          searchingLibrary ||
+              (context.music?.tidal == true && !showInputActions && !hasText)
           ? null
           : _SearchProviderDropdown(
               onProviderChanged: () {
@@ -1212,7 +1216,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
               tooltip: context.l10n.actionPaste,
             ),
           ],
-          if (!hasText)
+          if (!hasText && (context.music?.tidal != true || showInputActions))
             AppIconButton(
               icon: const AppIcon.adaptive(Icons.mic),
               onPressed: _openMusicRecognition,

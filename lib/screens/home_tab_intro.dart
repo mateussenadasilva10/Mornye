@@ -486,7 +486,23 @@ class _HomeSections extends ConsumerWidget {
         !mornye && _HomeShortcuts.hasContent(ref, pins: !_homeDesktop(context));
     // The desktop top holds Continue listening and Shortcuts, so it stands
     // where the person put the first of the two.
-    final order = layout.sections;
+    final order = [...layout.sections];
+    // On a fresh music layout put playable content ahead of utility shortcuts.
+    // An explicit section order always wins.
+    if (context.music != null &&
+        !isDesktopPlatform &&
+        layout.order.isEmpty &&
+        quickSongs.isNotEmpty) {
+      order.remove(HomeSection.quickPlay);
+      order.insert(order.indexOf(HomeSection.shortcuts), HomeSection.quickPlay);
+      if (context.music!.tidal) {
+        order.remove(HomeSection.recentlyPlayed);
+        order.insert(
+          order.indexOf(HomeSection.quickPlay) + 1,
+          HomeSection.recentlyPlayed,
+        );
+      }
+    }
     final desktopTop =
         showContinue &&
             order.indexOf(HomeSection.continueListening) <
@@ -548,7 +564,7 @@ class _HomeSections extends ConsumerWidget {
 
       // Shown or not, played albums keep the Continue listening card away.
       final readsRecentlyPlayed =
-          mornye &&
+          (mornye || (context.music?.tidal == true && !isDesktopPlatform)) &&
           showPlayer &&
           (reads(HomeSection.recentlyPlayed) || showContinue);
       final recentlyPlayed = readsRecentlyPlayed
@@ -1042,6 +1058,40 @@ class _HomeSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (context.music?.tidal == true && !isDesktopPlatform) {
+      if (child is _HomeQuickPlay) return child;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: EdgeInsets.fromLTRB(inset + 1, 8, inset + 1, 14),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -.4,
+                    ),
+                  ),
+                ),
+                if (onShowAll != null)
+                  TextButton(
+                    onPressed: onShowAll,
+                    child: const Text(
+                      'Ver todos',
+                      style: TextStyle(color: Colors.white60),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          child,
+        ],
+      );
+    }
     final heading = Text(
       title,
       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -2096,6 +2146,17 @@ class _HomeLibraryTile extends StatelessWidget {
   }
 }
 
+class TidalRecentActivity extends ConsumerWidget {
+  const TidalRecentActivity({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(playerUiEnabledProvider)) return const SizedBox.shrink();
+    final tracks = ref.watch(homeRecentlyPlayedProvider).value;
+    if (tracks == null || tracks.isEmpty) return const SizedBox.shrink();
+    return _HomeOnRepeatShelf(tracks: tracks, inset: 0);
+  }
+}
+
 class _HomeOnRepeatShelf extends ConsumerWidget {
   const _HomeOnRepeatShelf({required this.tracks, required this.inset});
 
@@ -2154,6 +2215,72 @@ class _HomeRecentlyPlayedShelf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
+    if (context.music?.tidal == true && !isDesktopPlatform) {
+      return Padding(
+        padding: EdgeInsets.symmetric(horizontal: inset),
+        child: Column(
+          children: [
+            for (final (i, song) in tracks.take(5).indexed)
+              InkWell(
+                onTap: () => _homePlayRepeatTracks(ref, tracks, i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  child: Row(
+                    children: [
+                      SizedBox.square(
+                        dimension: 58,
+                        child: song.item != null
+                            ? _homeLibraryCover(
+                                song.item!,
+                                colorScheme,
+                                58,
+                                180,
+                              )
+                            : PlayerArtwork(
+                                artUri: song.track.artwork,
+                                colorScheme: colorScheme,
+                                cacheWidth: 180,
+                              ),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              song.track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              song.track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white60),
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: context.l10n.trackMetadataShare,
+                        icon: const Icon(Icons.more_horiz),
+                        onPressed: () => showSongShare(
+                          context,
+                          title: song.track.title,
+                          artist: song.track.artist,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     return _HomeShelfSize(
       inset: inset,
       builder: (context, coverSize) {

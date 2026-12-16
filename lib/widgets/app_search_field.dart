@@ -88,13 +88,13 @@ class AppSearchField extends StatelessWidget {
     ).scale(form ? formHeight : (compact ? compactHeight : toolbarHeight));
     final glassRadius = fixed ? height / 2 : 28.0;
     final music = compact ? null : context.music;
-    final bright = music?.spotify == true;
+    final bright = music?.spotify == true || music?.tidal == true;
     final radius = BorderRadius.circular(
       music != null
-          ? (bright
+          ? (music.tidal
+                ? 3
+                : bright
                 ? 6
-                : music.tidal
-                ? 9
                 : 28)
           : mornye
           ? glassRadius

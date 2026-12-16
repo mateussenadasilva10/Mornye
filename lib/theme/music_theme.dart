@@ -158,8 +158,37 @@ class MusicTheme extends ThemeExtension<MusicTheme> {
           shape: tidal
               ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(6))
               : const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: TextStyle(
+            fontFamily: family,
+            fontWeight: FontWeight.w700,
+            fontSize: 15,
+          ),
         ),
+      ),
+      tabBarTheme: TabBarThemeData(
+        dividerColor: Colors.transparent,
+        indicatorSize: TabBarIndicatorSize.tab,
+        labelPadding: const EdgeInsets.symmetric(horizontal: 15),
+        labelColor: spotify ? Colors.black : Colors.white,
+        unselectedLabelColor: Colors.white70,
+        labelStyle: TextStyle(
+          fontFamily: family,
+          fontWeight: FontWeight.w700,
+          fontSize: 14,
+        ),
+        indicator: tidal
+            ? const UnderlineTabIndicator(
+                borderSide: BorderSide(width: 2, color: Colors.white),
+              )
+            : BoxDecoration(
+                color: accent,
+                gradient: deezer
+                    ? const LinearGradient(
+                        colors: [Color(0xff7121cb), Color(0xffa7177e)],
+                      )
+                    : null,
+                borderRadius: BorderRadius.circular(spotify ? 32 : 12),
+              ),
       ),
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),

@@ -950,7 +950,11 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                 ),
               Padding(
                 padding: EdgeInsets.symmetric(
-                  horizontal: compact ? 8 : 12,
+                  horizontal: music?.tidal == true
+                      ? 15
+                      : compact
+                      ? 8
+                      : 12,
                   vertical: mornye ? 0 : 8,
                 ),
                 child: Row(
@@ -1020,7 +1024,11 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     if (music != null) ...[
                       AppIconButton(
                         key: const ValueKey('music-mini-toggle'),
-                        iconSize: music.deezer ? 32 : 28,
+                        iconSize: music.tidal
+                            ? 42
+                            : music.deezer
+                            ? 32
+                            : 28,
                         color: Colors.white,
                         tooltip: isPlaying
                             ? context.l10n.actionPause
@@ -1028,7 +1036,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         icon: isLoading
                             ? const AppLoadingIndicator(size: 20)
                             : AppIcon(
-                                music.deezer
+                                music.deezer || music.tidal
                                     ? (isPlaying
                                           ? Icons.pause_circle_filled
                                           : Icons.play_circle_fill)
@@ -1220,7 +1228,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     clipBehavior: Clip.antiAlias,
                     decoration: BoxDecoration(
                       color: music.tidal
-                          ? const Color(0xff121212)
+                          ? const Color(0xff1d1d1d)
                           : colorScheme.surfaceContainerHighest,
                       gradient: music.deezer
                           ? const LinearGradient(
@@ -1239,7 +1247,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         swipeable,
-                        if (!kind.isLive)
+                        if (!kind.isLive && !music.tidal)
                           Padding(
                             padding: EdgeInsets.symmetric(
                               horizontal: music.tidal

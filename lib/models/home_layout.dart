@@ -51,6 +51,7 @@ enum HomeSection {
   /// [player] or with another app playing, and with the [radio] tab on.
   bool availableIn({
     required bool mornye,
+    bool tidal = false,
     bool player = true,
     bool radio = true,
     bool desktop = false,
@@ -61,7 +62,7 @@ enum HomeSection {
     hiRes => player && !ios,
     downloads => !player,
     topPicks => mornye,
-    recentlyPlayed => mornye && player,
+    recentlyPlayed => (mornye || tidal && !desktop) && player,
     continueListening || quickPlay => player,
     // They are the Radio tab's shelves: without the tab, Home has none.
     spokenContinue || newEpisodes || stations => player && radio,

@@ -133,6 +133,12 @@ void main() {
       );
       final custom = music.build(useSystemFont: true, fontFamily: 'Custom');
       expect(custom.textTheme.bodyLarge!.fontFamily, 'Custom');
+      expect(
+        custom.filledButtonTheme.style?.textStyle?.resolve({})?.fontFamily,
+        'Custom',
+      );
+      expect(custom.tabBarTheme.labelStyle?.fontFamily, 'Custom');
+      expect(custom.bottomSheetTheme.shape, tokens.sheetShape);
       expect(theme.textTheme.bodyLarge!.fontFamily, 'Inter');
     });
   }

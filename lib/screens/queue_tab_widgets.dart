@@ -104,29 +104,10 @@ class _LibraryPageTabsState extends State<_LibraryPageTabs>
         isScrollable: true,
         tabAlignment: TabAlignment.start,
         onTap: widget.onSelected,
-        dividerColor: Colors.transparent,
-        indicatorSize: TabBarIndicatorSize.tab,
         indicatorPadding: const EdgeInsets.symmetric(
           vertical: 5,
           horizontal: 3,
         ),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 15),
-        labelColor: music.spotify ? Colors.black : Colors.white,
-        unselectedLabelColor: Colors.white70,
-        labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-        indicator: music.tidal
-            ? const UnderlineTabIndicator(
-                borderSide: BorderSide(width: 2, color: Colors.white),
-              )
-            : BoxDecoration(
-                color: music.accent,
-                gradient: music.deezer
-                    ? const LinearGradient(
-                        colors: [Color(0xff7121cb), Color(0xffa7177e)],
-                      )
-                    : null,
-                borderRadius: BorderRadius.circular(music.spotify ? 32 : 12),
-              ),
         tabs: [
           for (final (label, count) in widget.tabs)
             Tab(text: count == null ? label : '$label  $count'),

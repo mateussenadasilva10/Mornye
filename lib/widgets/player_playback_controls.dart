@@ -347,12 +347,18 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         tooltip: isPlaying
                             ? l10n.actionPause
                             : l10n.tooltipPlay,
-                        iconSize: diameter * .56,
+                        iconSize: diameter * (music.tidal ? .8 : .56),
                         style: IconButton.styleFrom(
                           shape: const CircleBorder(),
-                          backgroundColor: music.playFill,
-                          disabledBackgroundColor: music.playFill,
-                          foregroundColor: Colors.black,
+                          backgroundColor: music.tidal
+                              ? Colors.transparent
+                              : music.playFill,
+                          disabledBackgroundColor: music.tidal
+                              ? Colors.transparent
+                              : music.playFill,
+                          foregroundColor: music.tidal
+                              ? Colors.white
+                              : Colors.black,
                         ),
                         icon: isLoading
                             ? const AppLoadingIndicator(

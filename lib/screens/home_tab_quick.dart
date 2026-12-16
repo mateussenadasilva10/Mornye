@@ -162,12 +162,82 @@ class _HomeQuickPlay extends ConsumerWidget {
             songs.isNotEmpty &&
             constraints.maxWidth < _homeQuickGridMaxWidth) {
           final width = constraints.maxWidth - 2 * inset;
+          if (music.tidal) {
+            return SizedBox(
+              key: const ValueKey('music-quick-play'),
+              height: 72,
+              child: ListView.separated(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                scrollDirection: Axis.horizontal,
+                itemCount: songs.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, i) {
+                  final song = songs[i];
+                  return SizedBox(
+                    key: ValueKey('home-quick-play-${song.id}'),
+                    width: width * .59,
+                    child: Material(
+                      color: const Color(0xff151515),
+                      borderRadius: BorderRadius.circular(6),
+                      child: InkWell(
+                        onTap: () =>
+                            _homePlayLibraryItems(context, ref, songs, i),
+                        child: Padding(
+                          padding: const EdgeInsets.all(9),
+                          child: Row(
+                            children: [
+                              SizedBox.square(
+                                dimension: 48,
+                                child: _homeLibraryCover(
+                                  song,
+                                  colorScheme,
+                                  48,
+                                  150,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      song.trackName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      song.artistName,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 11,
+                                        color: Colors.white60,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          }
           final half = (width - 8) / 2;
           Widget pick(int i, {bool feature = false}) {
             final song = songs[i];
             final wide = feature || music.tidal || width < 300;
             final size = feature
-                ? 136.0
+                ? width
                 : music.tidal
                 ? 58.0
                 : 52.0;
@@ -199,84 +269,194 @@ class _HomeQuickPlay extends ConsumerWidget {
                     child: InkWell(
                       onTap: () =>
                           _homePlayLibraryItems(context, ref, songs, i),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: music.deezer
-                              ? LinearGradient(
-                                  colors: [
-                                    i.isEven
-                                        ? const Color(0xff6b2589)
-                                        : const Color(0xff402880),
-                                    const Color(0xff261334),
-                                  ],
-                                )
-                              : null,
-                        ),
-                        child: Row(
-                          children: [
-                            if (!feature)
-                              SizedBox.square(dimension: size, child: cover),
-                            Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.all(feature ? 16 : 8),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      song.trackName,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: feature
-                                            ? 21
-                                            : wide
-                                            ? 15
-                                            : 13,
-                                        fontWeight: feature
-                                            ? FontWeight.w800
-                                            : FontWeight.w600,
+                      child: feature
+                          ? Stack(
+                              alignment: AlignmentDirectional.centerStart,
+                              children: [
+                                Positioned.fill(
+                                  child: ColoredBox(color: music.highlight),
+                                ),
+                                PositionedDirectional(
+                                  end: 0,
+                                  top: 0,
+                                  bottom: 0,
+                                  width: width * .77,
+                                  child: ClipRect(
+                                    child: FittedBox(
+                                      fit: BoxFit.cover,
+                                      child: SizedBox.square(
+                                        dimension: size,
+                                        child: cover,
                                       ),
                                     ),
-                                    if (wide)
+                                  ),
+                                ),
+                                Positioned.fill(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: AlignmentDirectional.centerStart,
+                                        end: AlignmentDirectional.centerEnd,
+                                        colors: [
+                                          music.tidal
+                                              ? Colors.black
+                                              : music.highlight,
+                                          (music.deezer
+                                                  ? const Color(0xff611189)
+                                                  : Colors.black)
+                                              .withValues(alpha: .74),
+                                          Colors.transparent,
+                                        ],
+                                        stops: const [0, .44, 1],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                Padding(
+                                  padding: EdgeInsetsDirectional.fromSTEB(
+                                    18,
+                                    20,
+                                    width * .32,
+                                    20,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        song.trackName,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: music.tidal
+                                              ? FontWeight.w500
+                                              : FontWeight.w800,
+                                          letterSpacing: -.85,
+                                          fontSize: music.tidal ? 30 : 24,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 5),
                                       Text(
                                         song.artistName,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(
                                           color: Colors.white70,
-                                          fontSize: 13,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
-                                    if (feature) ...[
-                                      const SizedBox(height: 12),
-                                      const AppIcon(
-                                        Icons.play_circle_fill,
-                                        size: 36,
-                                        color: Colors.white,
+                                      const SizedBox(height: 18),
+                                      DecoratedBox(
+                                        decoration: BoxDecoration(
+                                          color: music.playFill,
+                                          borderRadius: BorderRadius.circular(
+                                            music.tidal ? 7 : 28,
+                                          ),
+                                        ),
+                                        child: Padding(
+                                          padding:
+                                              const EdgeInsetsDirectional.fromSTEB(
+                                                10,
+                                                8,
+                                                16,
+                                                8,
+                                              ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const AppIcon(
+                                                Icons.play_arrow,
+                                                color: Colors.black,
+                                                size: 20,
+                                              ),
+                                              const SizedBox(width: 4),
+                                              Flexible(
+                                                child: Text(
+                                                  context.l10n.tooltipPlay,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    color: Colors.black,
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
                                       ),
                                     ],
-                                  ],
+                                  ),
                                 ),
+                              ],
+                            )
+                          : DecoratedBox(
+                              decoration: BoxDecoration(
+                                gradient: music.deezer
+                                    ? LinearGradient(
+                                        colors: [
+                                          i.isEven
+                                              ? const Color(0xff6b2589)
+                                              : const Color(0xff402880),
+                                          const Color(0xff261334),
+                                        ],
+                                      )
+                                    : null,
+                              ),
+                              child: Row(
+                                children: [
+                                  SizedBox.square(
+                                    dimension: size,
+                                    child: cover,
+                                  ),
+                                  Expanded(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(8),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            song.trackName,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: wide ? 15 : 13,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          if (wide)
+                                            Text(
+                                              song.artistName,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 13,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  if (music.tidal)
+                                    const Padding(
+                                      padding: EdgeInsets.only(right: 12),
+                                      child: AppIcon(
+                                        Icons.play_arrow,
+                                        color: Colors.white,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
-                            if (feature)
-                              SizedBox.square(
-                                dimension: math.min(width * .43, size),
-                                child: cover,
-                              )
-                            else if (music.tidal)
-                              const Padding(
-                                padding: EdgeInsets.only(right: 12),
-                                child: AppIcon(
-                                  Icons.play_arrow,
-                                  color: Colors.white,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
                     ),
                   ),
                 ),
@@ -291,8 +471,7 @@ class _HomeQuickPlay extends ConsumerWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (var i = 0; i < songs.length; i++)
-                  pick(i, feature: i == 0 && !music.spotify),
+                for (var i = 0; i < songs.length; i++) pick(i, feature: i == 0),
               ],
             ),
           );

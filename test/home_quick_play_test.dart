@@ -1,3 +1,4 @@
+import 'package:mornye/services/listening_statistics.dart' show ListeningTrack;
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -73,6 +74,7 @@ List<Override> _overrides(
   AppSettings settings, {
   required bool player,
   required bool saved,
+  bool history = false,
 }) => [
   homeRecommendationsProvider.overrideWith((ref) async => const <Track>[]),
   homeNewReleasesProvider.overrideWith(
@@ -89,7 +91,21 @@ List<Override> _overrides(
   homeRecentlyAddedProvider.overrideWith(
     (ref) async => (items: [_song('Newest')], trackCount: 10),
   ),
-  homeRecentlyPlayedProvider.overrideWith((ref) async => const []),
+  homeRecentlyPlayedProvider.overrideWith(
+    (ref) async => [
+      if (history)
+        for (final song in _nine.skip(2))
+          (
+            track: ListeningTrack(
+              key: song.id,
+              title: song.trackName,
+              artist: song.artistName,
+              album: song.albumName,
+            ),
+            item: song,
+          ),
+    ],
+  ),
   homeOnRepeatProvider.overrideWith((ref) async => const []),
   homeLibraryAlbumsProvider.overrideWith((ref) async => const []),
   playerUiEnabledProvider.overrideWithValue(player),
@@ -145,7 +161,12 @@ Future<void> _open(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ..._overrides(settings, player: player, saved: saved),
+        ..._overrides(
+          settings,
+          player: player,
+          saved: saved,
+          history: music?.tidal == true,
+        ),
         homeQuickSongsProvider.overrideWith((ref) async {
           reads?.add(1);
           return songs ?? _nine;
@@ -189,15 +210,42 @@ void main() {
         overrides: [playbackProvider.overrideWith(() => player)],
       );
       expect(find.byKey(const ValueKey('music-quick-play')), findsOneWidget);
+      if (style == AppThemeStyle.tidal) {
+        expect(find.byIcon(Icons.more_horiz), findsAtLeastNWidgets(5));
+      }
       final first = _box(tester, 1);
       final second = _box(tester, 2);
-      final third = _box(tester, 3);
-      if (style == AppThemeStyle.spotify) {
+      if (style == AppThemeStyle.tidal) {
         expect(first.top, second.top);
         expect(first.right, lessThan(second.left));
       } else {
+        final third = _box(tester, 3);
         expect(first.height, greaterThan(second.height));
-        expect(second.top == third.top, style == AppThemeStyle.deezer);
+        expect(first.bottom, lessThan(second.top));
+        expect(second.top, third.top);
+        expect(second.right, lessThan(third.left));
+      }
+      await tester.tap(
+        find.byKey(const ValueKey('home-quick-play-local_Quick 1')),
+      );
+      await _settle(tester);
+      expect(player.starts, [0]);
+      expect(player.queues.single.first, '/music/Quick 1.flac');
+      player.starts.clear();
+      player.queues.clear();
+      if (style == AppThemeStyle.tidal) {
+        final list = find
+            .descendant(
+              of: find.byKey(const ValueKey('music-quick-play')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        await tester.scrollUntilVisible(
+          find.byKey(const ValueKey('home-quick-play-local_Quick 5')),
+          175,
+          scrollable: list,
+        );
+        await tester.pumpAndSettle();
       }
       await tester.tap(
         find.byKey(const ValueKey('home-quick-play-local_Quick 5')),

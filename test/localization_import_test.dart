@@ -16,7 +16,7 @@ void main() {
     }
     expect(
       supportedLanguageChoices.map((choice) => choice.$1),
-      containsAll(['vi', 'zh_CN']),
+      containsAll(['vi', 'zh_CN', 'pt_BR']),
     );
   });
 
@@ -45,6 +45,20 @@ void main() {
     },
   );
 
+  test('Brazilian Portuguese loads and preserves singular and plural', () async {
+    final strings = await AppLocalizations.delegate.load(
+      const Locale('pt', 'BR'),
+    );
+    expect(strings.settingsTitle, 'Configurações');
+    expect(strings.queueAlbumCount(1), '1 álbum');
+    expect(strings.queueAlbumCount(2), '2 álbuns');
+    expect(strings.dialogImportPlaylistMessage(1), contains('1 faixa'));
+    expect(strings.dialogImportPlaylistMessage(2), contains('2 faixas'));
+    expect(localeFromSetting('pt_PT'), const Locale('pt', 'BR'));
+    expect(localeFromSetting('pt_BR'), const Locale('pt', 'BR'));
+    expect(localeFromSetting('system'), isNull);
+  });
+
   test('duplicate warnings keep only the two count arguments', () async {
     for (final locale in filteredSupportedLocales) {
       final strings = await AppLocalizations.delegate.load(locale);
@@ -66,6 +80,7 @@ void main() {
   });
 
   for (final (locale, title) in [
+    (const Locale('pt', 'BR'), 'Configurações'),
     (const Locale('vi'), 'Cài đặt'),
     (const Locale('zh', 'CN'), '设置'),
   ]) {

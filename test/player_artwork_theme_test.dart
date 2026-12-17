@@ -735,6 +735,17 @@ void main() {
           findsOneWidget,
         );
         expect(find.byKey(const ValueKey('music-play-pause')), findsOneWidget);
+        if (style == AppThemeStyle.spotify) {
+          expect(find.text('Prévia da letra'), findsOneWidget);
+          expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+          tester.view.physicalSize = const Size(320, 640);
+          await tester.pump();
+          expect(tester.takeException(), isNull);
+          await tester.ensureVisible(
+            find.byKey(const ValueKey('music-lyrics-toggle')),
+          );
+          await tester.pump();
+        }
         expect(
           find.byKey(const ValueKey('music-lyrics-toggle')),
           findsOneWidget,

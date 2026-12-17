@@ -18,6 +18,7 @@ import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/widgets/deezer_player.dart';
+import 'package:mornye/widgets/spotify_player.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
@@ -50,6 +51,7 @@ Widget _player(
   ValueListenable<bool>? shown,
   bool mornye = true,
   bool deezer = false,
+  bool spotify = false,
   String coverStyle = 'default',
 }) => ProviderScope(
   overrides: [
@@ -75,7 +77,9 @@ Widget _player(
     ),
   ],
   child: MaterialApp(
-    theme: deezer
+    theme: spotify
+        ? AppThemeStyle.spotify.musicTheme!.build(useSystemFont: false)
+        : deezer
         ? AppThemeStyle.deezer.musicTheme!.build(useSystemFont: false)
         : mornye
         ? MornyeTheme.build(Brightness.dark)
@@ -130,6 +134,54 @@ Future<Color?> _settledColor(WidgetTester tester, File cover) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('Spotify tints keep light controls readable across all hues', () {
+    for (var hue = 0; hue < 360; hue += 5) {
+      for (final saturation in [0.0, .5, 1.0]) {
+        final source = HSLColor.fromAHSL(
+          1,
+          hue.toDouble(),
+          saturation,
+          .6,
+        ).toColor();
+        expect(
+          1.05 / (spotifyCoverTint(source).computeLuminance() + .05),
+          greaterThanOrEqualTo(4.5),
+        );
+      }
+    }
+  });
+  testWidgets(
+    'Spotify mini player follows artwork and resets when it disappears',
+    (tester) async {
+      final covers = [
+        await _writeCover(tester, Colors.red),
+        await _writeCover(tester, Colors.blue),
+        null,
+      ];
+      final items = StreamController<MediaItem?>();
+      addTearDown(items.close);
+      await tester.pumpWidget(_player(items.stream, spotify: true));
+      final colors = <Color?>{};
+      for (final (index, file) in covers.indexed) {
+        items.add(
+          MediaItem(id: 'song$index', title: 'Song $index', artUri: file?.uri),
+        );
+        await tester.pump();
+        await tester.pump();
+        final source = file == null ? null : await _settledColor(tester, file);
+        await tester.pump(const Duration(milliseconds: 300));
+        final bar = tester.widget<Material>(
+          find.byKey(const ValueKey('music-mini-surface')),
+        );
+        expect(bar.color, spotifyCoverTint(source));
+        colors.add(bar.color);
+        expect(tester.takeException(), isNull);
+      }
+      expect(colors, hasLength(3));
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   test('Deezer keeps both controls and text readable', () {
     for (final cover in <Color?>[

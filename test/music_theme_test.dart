@@ -97,7 +97,7 @@ void main() {
   });
 
   for (final (style, primary, surface) in [
-    (AppThemeStyle.spotify, 0xff1ed760, 0xff101211),
+    (AppThemeStyle.spotify, 0xff1ed760, 0xff121212),
     (AppThemeStyle.tidal, 0xffffffff, 0xff000000),
     (AppThemeStyle.deezer, 0xffd4a1ff, 0xff000000),
   ]) {

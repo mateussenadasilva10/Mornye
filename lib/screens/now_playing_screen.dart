@@ -28,6 +28,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/widgets/audio_info_sheet.dart';
 import 'package:mornye/widgets/deezer_player.dart';
+import 'package:mornye/widgets/spotify_player.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
@@ -516,6 +517,35 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
 
     final source = mediaItem.extras?['source']?.toString() ?? '';
+    if (music?.spotify == true &&
+        kind.isSong &&
+        !_twoPane &&
+        !isDesktopPlatform &&
+        _currentPage == 0) {
+      return SpotifyPlayer(
+        item: mediaItem,
+        metadata: _trackMetadata,
+        seekPreview: _seekPreview,
+        onClose: _minimize,
+        onArtist: () => _goToCurrentArtist(mediaItem),
+        onMore: () => _showMoreActions(
+          context: context,
+          mediaItem: mediaItem,
+          source: source,
+          colorScheme: colorScheme,
+        ),
+        onLyrics: _toggleMaterialLyrics,
+        onTimer: () => _showSleepTimerSheet(
+          context,
+          ref.read(musicPlayerControllerProvider),
+          colorScheme,
+        ),
+        onQueue: () => _showQueueSheet(context, colorScheme),
+        onPlaylist: () => _updatePlayerCollection(mediaItem, favorite: false),
+        onAudioInfo: () =>
+            showAudioInfoSheet(context, metadata: _trackMetadata),
+      );
+    }
     if (music?.deezer == true &&
         kind.isSong &&
         !_twoPane &&
@@ -534,7 +564,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         onQueue: () => _showQueueSheet(context, colorScheme),
         onLyrics: _toggleMaterialLyrics,
         onPlaylist: () => _updatePlayerCollection(mediaItem, favorite: false),
-        onAudioInfo: () => showAudioInfoSheet(context, metadata: _trackMetadata),
+        onAudioInfo: () =>
+            showAudioInfoSheet(context, metadata: _trackMetadata),
         onArtist: () => _goToCurrentArtist(mediaItem),
       );
     }

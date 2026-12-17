@@ -23,6 +23,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/screens/deezer_pages.dart';
+import 'package:mornye/screens/spotify_pages.dart';
 import 'package:mornye/widgets/music_navigation.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -928,17 +929,18 @@ class _QueueTabState extends ConsumerState<QueueTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.music?.deezer == true &&
+    if ((context.music?.deezer == true || context.music?.spotify == true) &&
         !isDesktopPlatform &&
         widget.librarySection == null &&
         !widget.fullLibrary) {
       if (_isPageControllerInitialized) _pagerReplacedBySearch = true;
-      return DeezerLibrary(
-        openFullLibrary: () => pushPage<void>(
-          context,
-          (_) => const Scaffold(body: QueueTab(fullLibrary: true)),
-        ),
+      void openFullLibrary() => pushPage<void>(
+        context,
+        (_) => const Scaffold(body: QueueTab(fullLibrary: true)),
       );
+      return context.music?.spotify == true
+          ? SpotifyLibrary(openFullLibrary: openFullLibrary)
+          : DeezerLibrary(openFullLibrary: openFullLibrary);
     }
     if (context.isMornye && widget.librarySection == null) {
       // Like search results, Mornye's root replaces the Material pager.

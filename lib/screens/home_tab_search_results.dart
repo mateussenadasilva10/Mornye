@@ -1160,6 +1160,8 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           ? context.l10n.librarySearchHint
           : context.music?.tidal == true
           ? 'Busca'
+          : context.music?.spotify == true && !isDesktopPlatform
+          ? 'O que você quer ouvir?'
           : context.music?.deezer == true
           ? 'Artistas, faixas, playlists…'
           : _getSearchHint(),
@@ -1170,6 +1172,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
       prefixIcon:
           searchingLibrary ||
               ((context.music?.tidal == true ||
+                      (context.music?.spotify == true && !isDesktopPlatform) ||
                       context.music?.deezer == true) &&
                   !showInputActions &&
                   !hasText)

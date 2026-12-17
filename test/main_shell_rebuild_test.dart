@@ -30,6 +30,7 @@ import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
 import 'package:mornye/screens/deezer_pages.dart';
+import 'package:mornye/screens/spotify_pages.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
@@ -881,6 +882,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets(
+    'Spotify navigates, filters, opens the drawer and changes style',
+    (tester) async {
+      final theme = ValueNotifier<ThemeData>(
+        AppThemeStyle.spotify.musicTheme!.build(useSystemFont: false),
+      );
+      await pumpShell(
+        tester,
+        desktop: false,
+        mornye: false,
+        customTheme: theme,
+      );
+      Future<void> tap(Finder finder) async {
+        await tester.tap(finder.first);
+        await settle(tester);
+        expect(tester.takeException(), isNull);
+      }
+
+      expect(find.byType(SpotifyHome), findsOneWidget);
+      await tap(find.byKey(const ValueKey('spotify-nav-Buscar')));
+      expect(find.byType(SpotifyBrowse), findsOneWidget);
+      await tap(find.byKey(const ValueKey('spotify-nav-Sua Biblioteca')));
+      expect(find.byType(SpotifyLibrary), findsOneWidget);
+      await tap(find.text('Artistas'));
+      expect(find.text('Músicas curtidas'), findsNothing);
+      await tap(find.text('Artistas'));
+      expect(find.text('Músicas curtidas'), findsOneWidget);
+      await tap(find.byTooltip('Buscar na coleção'));
+      await tester.enterText(find.byType(TextField).first, 'xyz');
+      await settle(tester);
+      expect(find.text('Músicas curtidas'), findsNothing);
+      await tap(find.byTooltip('Fechar busca'));
+      await tap(find.byTooltip('Abrir menu do perfil'));
+      expect(find.byType(SpotifyMenu), findsOneWidget);
+      await tap(find.text('Configurações e privacidade'));
+      expect(find.byType(SpotifySettings), findsOneWidget);
+      await tap(find.byKey(const ValueKey('spotify-nav-Início')));
+      expect(find.byType(SpotifyHome), findsOneWidget);
+      theme.value = AppTheme.dark();
+      await settle(tester);
+      expect(find.byType(SpotifyBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('Deezer opens all destinations and returns from the profile', (
     tester,
   ) async {

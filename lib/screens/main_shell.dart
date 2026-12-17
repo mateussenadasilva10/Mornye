@@ -38,6 +38,7 @@ import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
 import 'package:mornye/screens/deezer_pages.dart';
+import 'package:mornye/screens/spotify_pages.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
@@ -1389,7 +1390,13 @@ class _MainShellState extends ConsumerState<MainShell>
         child: const HomeTab(mode: HomeTabMode.search),
       ),
       // Phones and tablets open Settings as a page instead.
-      if (settingsTab) const SettingsTab(key: ValueKey('tab-settings')),
+      if (settingsTab)
+        if (context.music?.spotify == true &&
+            !isDesktopPlatform &&
+            !isAndroidTv)
+          const SpotifySettings()
+        else
+          const SettingsTab(key: ValueKey('tab-settings')),
     ];
 
     final maxIndex = tabs.length - 1;
@@ -1833,6 +1840,26 @@ class _MainShellState extends ConsumerState<MainShell>
                   ),
                 ),
               ),
+            );
+          }
+          if (context.music?.spotify == true &&
+              !useNavigationRail &&
+              !isDesktopPlatform) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MiniPlayer(),
+                SpotifyBar(
+                  selected: _tabAt(_currentIndex),
+                  radio: _tabs.contains(ShellTab.radio),
+                  select: (tab) {
+                    final i = _indexOf(tab);
+                    if (i == null) return;
+                    _navigatorForTab(i)?.popUntil((r) => r.isFirst);
+                    _onNavTap(i);
+                  },
+                ),
+              ],
             );
           }
           if (context.music?.deezer == true && !useNavigationRail) {

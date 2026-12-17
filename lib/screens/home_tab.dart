@@ -108,6 +108,7 @@ import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
 import 'package:mornye/screens/deezer_pages.dart';
+import 'package:mornye/screens/spotify_pages.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 import 'package:mornye/services/album_completeness.dart';
 import 'package:mornye/services/home_recommendations.dart'
@@ -220,6 +221,14 @@ class HomeTab extends ConsumerStatefulWidget {
 
 class _HomeTabState extends ConsumerState<HomeTab>
     with AutomaticKeepAliveClientMixin, SingleTickerProviderStateMixin {
+  void _searchCategory(String query) {
+    _urlController.text = query;
+    _urlController.selection = TextSelection.collapsed(offset: query.length);
+    _liveSearchDebounce?.cancel();
+    setState(() {});
+    _performSearch(query);
+  }
+
   bool get _showsSearch => widget.mode == HomeTabMode.search;
   bool get _showsHome => widget.mode == HomeTabMode.browse;
   final _historySnapshot = TrackHistorySnapshot();
@@ -1138,7 +1147,22 @@ class _HomeTabState extends ConsumerState<HomeTab>
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              if (context.music?.deezer == true && !isDesktopPlatform)
+              if (context.music?.spotify == true && !isDesktopPlatform)
+                SliverToBoxAdapter(
+                  child: _showsSearch
+                      ? SpotifyHeader(
+                          title: 'Buscar',
+                          actions: [
+                            IconButton(
+                              tooltip: 'Identificar música',
+                              onPressed: _openMusicRecognition,
+                              icon: const Icon(Icons.mic_none, size: 27),
+                            ),
+                          ],
+                        )
+                      : const SpotifyHeader(),
+                )
+              else if (context.music?.deezer == true && !isDesktopPlatform)
                 SliverToBoxAdapter(
                   child: DeezerHeader(
                     _showsSearch ? 'Busca' : 'Início',
@@ -1178,6 +1202,16 @@ class _HomeTabState extends ConsumerState<HomeTab>
               AppRefreshIndicator.sliver(enabled: showExplore || showFeedError),
               if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
               if (_showsSearch && !searchToolbar) _buildSearchBarSliver(),
+              if (context.music?.spotify == true && !isDesktopPlatform) ...[
+                if (_showsHome) const SliverToBoxAdapter(child: SpotifyHome()),
+                if (_showsSearch &&
+                    !hasSearchInput &&
+                    !_searchFocusNode.hasFocus &&
+                    !_searchingLibrary)
+                  SliverToBoxAdapter(
+                    child: SpotifyBrowse(onQuery: _searchCategory),
+                  ),
+              ],
               if (context.music?.deezer == true && !isDesktopPlatform) ...[
                 if (_showsHome) const SliverToBoxAdapter(child: DeezerHome()),
                 if (_showsSearch &&
@@ -1187,15 +1221,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
                   SliverToBoxAdapter(
                     child: DeezerBrowse(
                       onRecognize: _openMusicRecognition,
-                      onQuery: (query) {
-                        _urlController.text = query;
-                        _urlController.selection = TextSelection.collapsed(
-                          offset: query.length,
-                        );
-                        _liveSearchDebounce?.cancel();
-                        setState(() {});
-                        _performSearch(query);
-                      },
+                      onQuery: _searchCategory,
                     ),
                   ),
               ],
@@ -1206,17 +1232,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
                   !_searchFocusNode.hasFocus &&
                   !_searchingLibrary)
                 SliverToBoxAdapter(
-                  child: TidalBrowse(
-                    onQuery: (query) {
-                      _urlController.text = query;
-                      _urlController.selection = TextSelection.collapsed(
-                        offset: query.length,
-                      );
-                      _liveSearchDebounce?.cancel();
-                      setState(() {});
-                      _performSearch(query);
-                    },
-                  ),
+                  child: TidalBrowse(onQuery: _searchCategory),
                 ),
               _buildHomeIntroSliver(
                 sectionMotion: sectionMotion,

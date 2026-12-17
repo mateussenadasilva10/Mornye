@@ -761,7 +761,9 @@ class _HomeSections extends ConsumerWidget {
           ),
         if (onRepeat.isNotEmpty)
           HomeSection.onRepeat: _HomeSection(
-            title: l10n.homeOnRepeat,
+            title: context.music?.spotify == true && !isDesktopPlatform
+                ? 'Não sai do seu fone'
+                : l10n.homeOnRepeat,
             inset: inset,
             shelf: true,
             child: _HomeOnRepeatShelf(
@@ -2259,6 +2261,93 @@ class TidalRecentActivity extends ConsumerWidget {
   }
 }
 
+/// The same library entries used by the listening shelves, kept in play order.
+class SpotifyRecent extends ConsumerWidget {
+  const SpotifyRecent({super.key});
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final recent = ref.watch(homeRecentlyPlayedProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Recentes')),
+      body: recent.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (_, _) => Center(
+          child: TextButton(
+            onPressed: () => ref.invalidate(homeRecentlyPlayedProvider),
+            child: const Text('Tentar novamente'),
+          ),
+        ),
+        data: (songs) => songs.isEmpty
+            ? const Center(child: Text('Nenhuma reprodução recente.'))
+            : ListView(
+                padding: EdgeInsets.only(
+                  bottom: context.navBarBottomInset + 16,
+                ),
+                children: [_SpotifySongs(songs, 16)],
+              ),
+      ),
+    );
+  }
+}
+
+class _SpotifySongs extends ConsumerWidget {
+  const _SpotifySongs(this.songs, this.inset);
+  final List<HomeRepeatTrack> songs;
+  final double inset;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        for (final (i, song) in songs.indexed)
+          ListTile(
+            contentPadding: EdgeInsets.symmetric(horizontal: inset),
+            onTap: () => _homePlayRepeatTracks(ref, songs, i),
+            leading: SizedBox.square(
+              dimension: 50,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(3),
+                child: song.item != null
+                    ? _homeLibraryCover(song.item!, scheme, 50, 150)
+                    : PlayerArtwork(
+                        artUri: song.track.artwork,
+                        colorScheme: scheme,
+                        cacheWidth: 150,
+                      ),
+              ),
+            ),
+            title: ExplicitTrackTitle(
+              title: song.track.title,
+              explicit: _libraryItemExplicit(song.item),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 15,
+                color: Colors.white,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            subtitle: Text(
+              song.track.artist,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            trailing: IconButton(
+              tooltip: context.l10n.trackMetadataShare,
+              icon: const Icon(Icons.share_outlined),
+              onPressed: () => showSongShare(
+                context,
+                title: song.track.title,
+                artist: song.track.artist,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _HomeOnRepeatShelf extends ConsumerWidget {
   const _HomeOnRepeatShelf({required this.tracks, required this.inset});
 
@@ -2267,6 +2356,9 @@ class _HomeOnRepeatShelf extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (context.music?.spotify == true && !isDesktopPlatform) {
+      return _SpotifySongs(tracks, inset);
+    }
     final colorScheme = Theme.of(context).colorScheme;
     return _HomeShelfSize(
       inset: inset,

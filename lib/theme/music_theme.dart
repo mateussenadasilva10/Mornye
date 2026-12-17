@@ -11,7 +11,7 @@ extension MusicThemeStyle on AppThemeStyle {
     AppThemeStyle.spotify => const MusicTheme._(
       style: AppThemeStyle.spotify,
       accent: Color(0xff1ed760),
-      surface: Color(0xff101211),
+      surface: Color(0xff121212),
       highlight: Color(0xff15533b),
       cardRadius: 14,
       coverRadius: 10,

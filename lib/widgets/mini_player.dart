@@ -26,6 +26,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/widgets/deezer_player.dart';
+import 'package:mornye/widgets/spotify_player.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/tidal_pages.dart'
@@ -281,6 +282,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       miniPlayerHeader:
           mornye ||
               context.music?.deezer == true ||
+              (context.music?.spotify == true &&
+                  mediaKindOf(mediaItem).isSong) ||
               isDesktopPlatform ||
               mediaItem == null
           ? null
@@ -915,6 +918,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     // Every marquee frame re-filters the glass chrome around it, so Mornye
     // stops the title after a few passes on every glass level.
     final marqueeCycles = mornye ? 2 : null;
+    final spotify = music?.spotify == true && kind.isSong && !isDesktopPlatform;
     final deezer = music?.deezer == true && kind.isSong && !isDesktopPlatform;
     Widget standardSurface() => KeyedSubtree(
       key: _surfaceKey,
@@ -1189,10 +1193,12 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       ),
     );
 
-    final surface = deezer
+    final surface = deezer || spotify
         ? KeyedSubtree(
             key: _surfaceKey,
-            child: DeezerMini(item: mediaItem, onOpen: _openNowPlaying),
+            child: spotify
+                ? SpotifyMini(item: mediaItem, onOpen: _openNowPlaying)
+                : DeezerMini(item: mediaItem, onOpen: _openNowPlaying),
           )
         : standardSurface();
     // Swiping up opens the full player. Sideways swipes dismiss a paused
@@ -1275,7 +1281,29 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             // preview does not remount the swipe region mid-drag.
             builder: (context, dragging, child) =>
                 Opacity(opacity: dragging ? 0 : 1, child: child),
-            child: deezer
+            child: spotify
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 2, 8, 2),
+                    child: Stack(
+                      alignment: Alignment.bottomCenter,
+                      children: [
+                        swipeable,
+                        Positioned(
+                          bottom: 0,
+                          left: 6,
+                          right: 6,
+                          child: IgnorePointer(
+                            child: _MiniPlayerProgress(
+                              duration: mediaItem.duration ?? Duration.zero,
+                              backgroundColor: Colors.white24,
+                              playing: isPlaying,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : deezer
                 ? Padding(
                     padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
                     child: swipeable,

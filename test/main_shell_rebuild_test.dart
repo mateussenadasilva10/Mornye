@@ -29,6 +29,7 @@ import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
+import 'package:mornye/screens/deezer_pages.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
@@ -880,6 +881,46 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Deezer opens all destinations and returns from the profile', (
+    tester,
+  ) async {
+    final theme = ValueNotifier<ThemeData>(
+      AppThemeStyle.deezer.musicTheme!.build(useSystemFont: false),
+    );
+    await pumpShell(tester, desktop: false, mornye: false, customTheme: theme);
+    expect(find.byType(DeezerHome), findsOneWidget);
+    Future<void> select(int i) async {
+      await tester.tap(find.byKey(ValueKey('deezer-tab-$i')));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    }
+
+    await select(1);
+    expect(find.byType(DeezerExplore), findsOneWidget);
+    await select(2);
+    expect(find.byType(DeezerLibrary), findsOneWidget);
+    await tester.tap(find.byTooltip('Meu perfil'));
+    await settle(tester);
+    expect(find.byType(DeezerProfile), findsOneWidget);
+    await tester.tap(find.byTooltip('Configurações'));
+    await settle(tester);
+    expect(find.text('Preferências'), findsOneWidget);
+    await select(2);
+    expect(find.byType(DeezerProfile), findsNothing);
+    await select(3);
+    expect(find.byType(DeezerBrowse), findsOneWidget);
+    await select(0);
+    expect(find.byType(DeezerHome), findsOneWidget);
+    await tester.tap(find.byTooltip('Meu perfil'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Configurações'));
+    await settle(tester);
+    theme.value = AppTheme.dark();
+    await settle(tester);
+    expect(find.byType(DeezerBar), findsNothing);
+    expect(find.byType(DeezerProfile, skipOffstage: false), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'TIDAL dock switches destinations, resets nested routes, and cleans up on theme switch',
     (tester) async {

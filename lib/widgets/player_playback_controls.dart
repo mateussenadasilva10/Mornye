@@ -748,7 +748,7 @@ enum PlayerPlaybackMode { autoplay, repeat, shuffle }
 
 /// The state and action of [mode], watched by the button that shows it.
 ({bool selected, IconData icon, String tooltip, VoidCallback onPressed})
-_watchPlaybackMode(
+watchPlaybackMode(
   BuildContext context,
   WidgetRef ref,
   PlayerPlaybackMode mode,
@@ -839,7 +839,7 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (:selected, :icon, :tooltip, onPressed: toggle) = _watchPlaybackMode(
+    final (:selected, :icon, :tooltip, onPressed: toggle) = watchPlaybackMode(
       context,
       ref,
       mode,
@@ -1026,7 +1026,7 @@ class _PlaybackModeSegment extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final (:selected, :icon, :tooltip, :onPressed) = _watchPlaybackMode(
+    final (:selected, :icon, :tooltip, :onPressed) = watchPlaybackMode(
       context,
       ref,
       mode,

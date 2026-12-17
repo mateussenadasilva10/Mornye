@@ -99,7 +99,7 @@ void main() {
   for (final (style, primary, surface) in [
     (AppThemeStyle.spotify, 0xff1ed760, 0xff101211),
     (AppThemeStyle.tidal, 0xffffffff, 0xff000000),
-    (AppThemeStyle.deezer, 0xffd4a1ff, 0xff110d20),
+    (AppThemeStyle.deezer, 0xffd4a1ff, 0xff000000),
   ]) {
     test('$style uses its own palette, readable controls and font', () {
       final music = style.musicTheme!;

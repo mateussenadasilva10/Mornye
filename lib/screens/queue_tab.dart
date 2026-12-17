@@ -22,6 +22,7 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/screens/deezer_pages.dart';
 import 'package:mornye/widgets/music_navigation.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -155,13 +156,19 @@ const _historyItemForCompletionBridge = CompletionBridgeTracker.historyItemFor;
 
 class QueueTab extends ConsumerStatefulWidget {
   final String? librarySection;
+  final bool fullLibrary;
 
   /// Whether the shell shows this tab; it does when this is null. A
   /// listenable, so a switch of tab reaches the tab without building it
   /// again.
   final ValueListenable<bool>? tabActive;
 
-  const QueueTab({super.key, this.librarySection, this.tabActive});
+  const QueueTab({
+    super.key,
+    this.librarySection,
+    this.tabActive,
+    this.fullLibrary = false,
+  });
 
   @override
   ConsumerState<QueueTab> createState() => _QueueTabState();
@@ -921,6 +928,18 @@ class _QueueTabState extends ConsumerState<QueueTab> {
 
   @override
   Widget build(BuildContext context) {
+    if (context.music?.deezer == true &&
+        !isDesktopPlatform &&
+        widget.librarySection == null &&
+        !widget.fullLibrary) {
+      if (_isPageControllerInitialized) _pagerReplacedBySearch = true;
+      return DeezerLibrary(
+        openFullLibrary: () => pushPage<void>(
+          context,
+          (_) => const Scaffold(body: QueueTab(fullLibrary: true)),
+        ),
+      );
+    }
     if (context.isMornye && widget.librarySection == null) {
       // Like search results, Mornye's root replaces the Material pager.
       if (_isPageControllerInitialized) _pagerReplacedBySearch = true;

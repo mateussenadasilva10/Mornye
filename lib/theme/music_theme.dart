@@ -27,7 +27,7 @@ extension MusicThemeStyle on AppThemeStyle {
     AppThemeStyle.deezer => const MusicTheme._(
       style: AppThemeStyle.deezer,
       accent: Color(0xffd4a1ff),
-      surface: Color(0xff110d20),
+      surface: Colors.black,
       highlight: Color(0xff842677),
       cardRadius: 26,
       coverRadius: 20,
@@ -62,7 +62,7 @@ class MusicTheme extends ThemeExtension<MusicTheme> {
   bool get deezer => style == AppThemeStyle.deezer;
 
   Color get playFill => spotify ? accent : Colors.white;
-  Color get selected => deezer ? const Color(0xffff70ef) : accent;
+  Color get selected => deezer ? const Color(0xffc584ff) : accent;
 
   Gradient playerGradient(ColorScheme scheme) {
     if (deezer) {

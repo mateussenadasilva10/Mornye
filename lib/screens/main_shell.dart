@@ -37,6 +37,7 @@ import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
+import 'package:mornye/screens/deezer_pages.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/share_intent_service.dart';
@@ -178,6 +179,18 @@ class _MainShellState extends ConsumerState<MainShell>
   /// The style the current tab index was chosen under.
   bool? _indexStyleMornye;
   bool? _indexStyleTidal;
+  final _exploring = ValueNotifier(false);
+
+  void _selectDeezer(int index) {
+    final tab = switch (index) {
+      2 => ShellTab.library,
+      3 => ShellTab.search,
+      _ => ShellTab.home,
+    };
+    _navigatorForTab(_indexOf(tab)!)?.popUntil((route) => route.isFirst);
+    _exploring.value = index == 1;
+    _onNavTap(_indexOf(tab)!);
+  }
 
   /// A style change keeps the tab. Material builds its pager anew, and a
   /// pager opens on the page its controller started with: give it one that
@@ -588,6 +601,7 @@ class _MainShellState extends ConsumerState<MainShell>
     WidgetsBinding.instance.removeObserver(_backSwipe);
     usbAudioStatus.removeListener(_onUsbAudioStatusChanged);
     ShellNavigationService.unregisterTabSelectionHandler(this);
+    _exploring.dispose();
     _shareSubscription?.cancel();
     _audioOpenSubscription?.cancel();
     _pageController.dispose();
@@ -631,6 +645,7 @@ class _MainShellState extends ConsumerState<MainShell>
   void _onShellTabRequested(ShellTab tab) {
     // Picking a destination returns from Now Playing to the content pane.
     if (isDesktopPlatform) desktopNowPlayingOpen.value = false;
+    if (tab == ShellTab.home) _exploring.value = false;
     if (tab == ShellTab.home && (_tidalPage != null || _tidalRoute != null)) {
       _clearTidalRoute();
     }
@@ -993,6 +1008,14 @@ class _MainShellState extends ConsumerState<MainShell>
       return;
     }
 
+    if (context.music?.deezer == true &&
+        _currentIndex == 0 &&
+        _exploring.value) {
+      _exploring.value = false;
+      _lastBackPress = null;
+      return;
+    }
+
     if (context.music?.tidal == true && _tidalReturnPage != null) {
       final target = _tidalReturnPage!;
       _tidalReturnPage = null;
@@ -1328,7 +1351,7 @@ class _MainShellState extends ConsumerState<MainShell>
         navigatorKey: _homeTabNavigatorKey,
         observers: [_homePreviewStopObserver],
         heroAnimationsEnabled: heroAnimationsEnabled,
-        child: const _HomeTabRoot(),
+        child: _HomeTabRoot(_exploring),
       ),
       _TabShown(
         key: const ValueKey('tab-library'),
@@ -1812,6 +1835,26 @@ class _MainShellState extends ConsumerState<MainShell>
               ),
             );
           }
+          if (context.music?.deezer == true && !useNavigationRail) {
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const MiniPlayer(),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _exploring,
+                  builder: (_, explore, _) => DeezerBar(
+                    index: switch (_tabAt(_currentIndex)) {
+                      ShellTab.home => explore ? 1 : 0,
+                      ShellTab.search => 3,
+                      ShellTab.library => 2,
+                      _ => 1,
+                    },
+                    onSelect: _selectDeezer,
+                  ),
+                ),
+              ],
+            );
+          }
           if (context.music?.tidal == true && !useNavigationRail) {
             final index = switch (_tabAt(_currentIndex)) {
               ShellTab.home => _tidalPage ?? 0,
@@ -2111,10 +2154,29 @@ class _TabShown extends InheritedWidget {
 }
 
 class _HomeTabRoot extends StatelessWidget {
-  const _HomeTabRoot();
+  const _HomeTabRoot(this.exploring);
+  final ValueNotifier<bool> exploring;
 
   @override
-  Widget build(BuildContext context) => const HomeTab();
+  Widget build(BuildContext context) {
+    if (context.music?.deezer != true || isDesktopPlatform) {
+      return const HomeTab();
+    }
+    return ValueListenableBuilder<bool>(
+      valueListenable: exploring,
+      child: const HomeTab(),
+      builder: (_, showExplore, home) => Stack(
+        fit: StackFit.expand,
+        children: [
+          Offstage(
+            offstage: showExplore,
+            child: TickerMode(enabled: !showExplore, child: home!),
+          ),
+          if (showExplore) const DeezerExplore(),
+        ],
+      ),
+    );
+  }
 }
 
 /// Library's root page: one [QueueTab] for the life of the tab. A switch of

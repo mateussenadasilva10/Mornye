@@ -26,11 +26,14 @@ import 'package:mornye/screens/tidal_pages.dart' show TidalCircleButton;
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/audio_info_sheet.dart';
+import 'package:mornye/widgets/deezer_player.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/synced_lyrics_scroll.dart';
 import 'package:mornye/utils/view_display.dart';
@@ -513,6 +516,28 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
 
     final source = mediaItem.extras?['source']?.toString() ?? '';
+    if (music?.deezer == true &&
+        kind.isSong &&
+        !_twoPane &&
+        !isDesktopPlatform &&
+        _currentPage == 0) {
+      return DeezerPlayer(
+        item: mediaItem,
+        seekPreview: _seekPreview,
+        onClose: _minimize,
+        onMore: () => _showMoreActions(
+          context: context,
+          mediaItem: mediaItem,
+          source: source,
+          colorScheme: colorScheme,
+        ),
+        onQueue: () => _showQueueSheet(context, colorScheme),
+        onLyrics: _toggleMaterialLyrics,
+        onPlaylist: () => _updatePlayerCollection(mediaItem, favorite: false),
+        onAudioInfo: () => showAudioInfoSheet(context, metadata: _trackMetadata),
+        onArtist: () => _goToCurrentArtist(mediaItem),
+      );
+    }
     // A short window has no room for a cover that fills the screen: it keeps
     // the card style's surface and its small cover.
     final materialBackdrop =

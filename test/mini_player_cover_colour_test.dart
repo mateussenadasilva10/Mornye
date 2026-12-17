@@ -9,10 +9,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
+import 'package:mornye/providers/library_collections_provider.dart';
+import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/deezer_player.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
@@ -24,6 +29,11 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
+
+class _Collections extends LibraryCollectionsNotifier {
+  @override
+  LibraryCollectionsState build() => LibraryCollectionsState(isLoaded: true);
+}
 
 class _StaticPalette extends PlayerArtworkPalette {
   @override
@@ -39,10 +49,24 @@ Widget _player(
   Stream<MediaItem?> items, {
   ValueListenable<bool>? shown,
   bool mornye = true,
+  bool deezer = false,
   String coverStyle = 'default',
 }) => ProviderScope(
   overrides: [
     currentMediaItemProvider.overrideWithBuild((ref, notifier) => items),
+    if (deezer) ...[
+      libraryCollectionsProvider.overrideWith(_Collections.new),
+      playerCollectionTrackProvider.overrideWith(
+        (ref, item) async => Track(
+          id: item.id,
+          name: item.title,
+          artistName: '',
+          albumName: '',
+          duration: 60,
+          source: 'local',
+        ),
+      ),
+    ],
     playbackStateProvider.overrideWith((ref) => const Stream.empty()),
     mornyeLiquidGlassProvider.overrideWithValue(false),
     backdropBlurEnabledProvider.overrideWithValue(false),
@@ -51,7 +75,11 @@ Widget _player(
     ),
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+    theme: deezer
+        ? AppThemeStyle.deezer.musicTheme!.build(useSystemFont: false)
+        : mornye
+        ? MornyeTheme.build(Brightness.dark)
+        : AppTheme.light(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
@@ -102,6 +130,50 @@ Future<Color?> _settledColor(WidgetTester tester, File cover) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('Deezer keeps both controls and text readable', () {
+    for (final cover in <Color?>[
+      null,
+      Colors.white,
+      Colors.black,
+      Colors.red,
+      Colors.blue,
+      Colors.yellow,
+      Colors.purple,
+      Colors.grey,
+      Colors.green,
+    ]) {
+      final (:fill, :ink) = deezerColors(cover);
+      final a = fill.computeLuminance() + .05, b = ink.computeLuminance() + .05;
+      expect(a > b ? a / b : b / a, greaterThanOrEqualTo(4.5));
+    }
+  });
+  testWidgets(
+    'Deezer mini player follows real files and clears stale colours',
+    (tester) async {
+      final red = await _writeCover(tester, const Color(0xffc40000));
+      final white = await _writeCover(tester, Colors.white);
+      final items = StreamController<MediaItem?>();
+      addTearDown(items.close);
+      await tester.pumpWidget(_player(items.stream, deezer: true));
+      for (final (i, file) in <File?>[red, white, null].indexed) {
+        items.add(MediaItem(id: 'song$i', title: 'Song $i', artUri: file?.uri));
+        await tester.pump();
+        await tester.pump();
+        final source = file == null ? null : await _settledColor(tester, file);
+        if (file != null) expect(source, isNotNull);
+        await tester.pump();
+        final bar = tester.widget<Material>(
+          find.byKey(const ValueKey('music-mini-surface')),
+        );
+        expect(bar.color, deezerColors(source).fill);
+        if (i == 0) expect(bar.color!.r, greaterThan(bar.color!.b));
+        if (i == 1) expect(bar.color!.computeLuminance(), greaterThan(.85));
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
 
   for (final coverStyle in ['default', 'fullscreen']) {
     testWidgets('Material $coverStyle prepares only the needed artwork '

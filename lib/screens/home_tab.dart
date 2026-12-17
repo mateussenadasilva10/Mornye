@@ -107,6 +107,7 @@ import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/screens/tidal_pages.dart';
+import 'package:mornye/screens/deezer_pages.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 import 'package:mornye/services/album_completeness.dart';
 import 'package:mornye/services/home_recommendations.dart'
@@ -1137,7 +1138,24 @@ class _HomeTabState extends ConsumerState<HomeTab>
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              if (context.music?.tidal == true && !isDesktopPlatform)
+              if (context.music?.deezer == true && !isDesktopPlatform)
+                SliverToBoxAdapter(
+                  child: DeezerHeader(
+                    _showsSearch ? 'Busca' : 'Início',
+                    actions: [
+                      if (_showsHome)
+                        IconButton(
+                          tooltip: 'Lançamentos',
+                          icon: const Icon(Icons.notifications_none, size: 27),
+                          onPressed: () => pushPage<void>(
+                            context,
+                            (_) => const WeeklyReleasesScreen(),
+                          ),
+                        ),
+                    ],
+                  ),
+                )
+              else if (context.music?.tidal == true && !isDesktopPlatform)
                 SliverToBoxAdapter(
                   child: SafeArea(
                     bottom: false,
@@ -1160,6 +1178,27 @@ class _HomeTabState extends ConsumerState<HomeTab>
               AppRefreshIndicator.sliver(enabled: showExplore || showFeedError),
               if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
               if (_showsSearch && !searchToolbar) _buildSearchBarSliver(),
+              if (context.music?.deezer == true && !isDesktopPlatform) ...[
+                if (_showsHome) const SliverToBoxAdapter(child: DeezerHome()),
+                if (_showsSearch &&
+                    !hasSearchInput &&
+                    !_searchFocusNode.hasFocus &&
+                    !_searchingLibrary)
+                  SliverToBoxAdapter(
+                    child: DeezerBrowse(
+                      onRecognize: _openMusicRecognition,
+                      onQuery: (query) {
+                        _urlController.text = query;
+                        _urlController.selection = TextSelection.collapsed(
+                          offset: query.length,
+                        );
+                        _liveSearchDebounce?.cancel();
+                        setState(() {});
+                        _performSearch(query);
+                      },
+                    ),
+                  ),
+              ],
               if (_showsSearch &&
                   context.music?.tidal == true &&
                   !isDesktopPlatform &&

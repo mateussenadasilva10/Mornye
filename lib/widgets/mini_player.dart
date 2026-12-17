@@ -25,6 +25,7 @@ import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/deezer_player.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/screens/tidal_pages.dart'
@@ -277,7 +278,11 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         if (surface == null || artwork == null) return null;
         return (surface: surface, artwork: artwork);
       },
-      miniPlayerHeader: mornye || isDesktopPlatform || mediaItem == null
+      miniPlayerHeader:
+          mornye ||
+              context.music?.deezer == true ||
+              isDesktopPlatform ||
+              mediaItem == null
           ? null
           : (routeContext) => !mounted
                 ? const SizedBox.shrink()
@@ -910,7 +915,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     // Every marquee frame re-filters the glass chrome around it, so Mornye
     // stops the title after a few passes on every glass level.
     final marqueeCycles = mornye ? 2 : null;
-    final surface = KeyedSubtree(
+    final deezer = music?.deezer == true && kind.isSong && !isDesktopPlatform;
+    Widget standardSurface() => KeyedSubtree(
       key: _surfaceKey,
       child: Material(
         color: Colors.transparent,
@@ -1182,6 +1188,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         ),
       ),
     );
+
+    final surface = deezer
+        ? KeyedSubtree(
+            key: _surfaceKey,
+            child: DeezerMini(item: mediaItem, onOpen: _openNowPlaying),
+          )
+        : standardSurface();
     // Swiping up opens the full player. Sideways swipes dismiss a paused
     // local player; otherwise they change tracks. The title lines
     // follow the finger and return to rest on release.
@@ -1262,7 +1275,12 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             // preview does not remount the swipe region mid-drag.
             builder: (context, dragging, child) =>
                 Opacity(opacity: dragging ? 0 : 1, child: child),
-            child: music != null
+            child: deezer
+                ? Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 2, 8, 8),
+                    child: swipeable,
+                  )
+                : music != null
                 ? Container(
                     key: const ValueKey('music-mini-surface'),
                     margin: music.tidal

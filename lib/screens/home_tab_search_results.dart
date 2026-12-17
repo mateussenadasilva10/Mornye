@@ -1160,6 +1160,8 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           ? context.l10n.librarySearchHint
           : context.music?.tidal == true
           ? 'Busca'
+          : context.music?.deezer == true
+          ? 'Artistas, faixas, playlists…'
           : _getSearchHint(),
       clearTooltip: context.l10n.dialogClear,
       onClear: _clearAndRefresh,
@@ -1167,7 +1169,10 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
       // import actions.
       prefixIcon:
           searchingLibrary ||
-              (context.music?.tidal == true && !showInputActions && !hasText)
+              ((context.music?.tidal == true ||
+                      context.music?.deezer == true) &&
+                  !showInputActions &&
+                  !hasText)
           ? null
           : _SearchProviderDropdown(
               onProviderChanged: () {

@@ -95,7 +95,7 @@ class AppSearchField extends StatelessWidget {
                 ? 4
                 : bright
                 ? 6
-                : 28)
+                : 16)
           : mornye
           ? glassRadius
           : context.tokens.radiusSheet,
@@ -225,7 +225,7 @@ class AppSearchField extends StatelessWidget {
                     ? Colors.white
                     : music.tidal
                     ? const Color(0xff202020)
-                    : const Color(0xff322444))
+                    : const Color(0xff252427))
               : mornye
               ? Colors.transparent
               : colorScheme.surfaceContainerHigh,

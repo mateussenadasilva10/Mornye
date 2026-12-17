@@ -9,6 +9,7 @@ import android.content.pm.ShortcutManager
 import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.os.Build
+import android.util.Log
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 
@@ -23,6 +24,9 @@ private val icons = mapOf(
 // The shared playback engine may outlive MainActivity.
 internal fun MainActivity.registerLauncherIdentity(messenger: BinaryMessenger) {
     val app = applicationContext
+    runCatching { app.migrateLauncherIcon() }.onFailure {
+        Log.w("LauncherIdentity", "Could not migrate launcher icon", it)
+    }
     MethodChannel(messenger, "mornye/identity").setMethodCallHandler { call, result ->
         if (call.method != "apply" && call.method != "pin") {
             result.notImplemented()
@@ -74,14 +78,40 @@ internal fun MainActivity.registerLauncherIdentity(messenger: BinaryMessenger) {
     }
 }
 
+private fun Context.launcherAlias(name: String, icon: String, legacy: Boolean = false): ComponentName {
+    val suffix = if (icon != "original" && !legacy) "_v2" else ""
+    return ComponentName(this, "com.zarz.mornye.launcher.${name}_$icon$suffix")
+}
+
+// Some launchers cache artwork by component through package replacement.
+// Retain the old component until the app can enable the new one in its place.
+private fun Context.migrateLauncherIcon() {
+    for (name in icons.keys) for (icon in icons.keys) {
+        if (icon == "original") continue
+        val previous = launcherAlias(name, icon, legacy = true)
+        if (packageManager.getComponentEnabledSetting(previous) !=
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED) continue
+        val current = selectLauncher(name, icon)
+        if (Build.VERSION.SDK_INT >= 26) {
+            val manager = getSystemService(ShortcutManager::class.java)
+            if (manager?.pinnedShortcuts?.any { it.id == shortcutId && it.activity == previous } == true) {
+                // Change just the associated activity. The shortcut's name,
+                // icon and explicit MainActivity intent remain as saved.
+                manager.updateShortcuts(listOf(ShortcutInfo.Builder(this, shortcutId)
+                    .setActivity(current).build()))
+            }
+        }
+        return
+    }
+}
+
 private fun Context.selectLauncher(name: String, icon: String): ComponentName {
     val pm = packageManager
-    fun alias(n: String, i: String) = ComponentName(this, "com.zarz.mornye.launcher.${n}_$i")
-    val target = alias(name, icon)
-    val original = alias("original", "original")
+    val target = launcherAlias(name, icon)
+    val original = launcherAlias("original", "original")
     val changes = mutableMapOf<ComponentName, Int>()
     for (n in icons.keys) for (i in icons.keys) {
-        val entry = alias(n, i)
+        val entry = launcherAlias(n, i)
         val enabled = when (pm.getComponentEnabledSetting(entry)) {
             PackageManager.COMPONENT_ENABLED_STATE_DEFAULT -> entry == original
             PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
@@ -90,6 +120,12 @@ private fun Context.selectLauncher(name: String, icon: String): ComponentName {
         if (enabled != (entry == target)) {
             changes[entry] = if (entry == target) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
                 else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        }
+        if (i != "original") {
+            val previous = launcherAlias(n, i, legacy = true)
+            if (pm.getComponentEnabledSetting(previous) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                changes[previous] = PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }
         }
     }
     if (changes.isEmpty()) return target

@@ -15,15 +15,17 @@ class LauncherIconsTest(unittest.TestCase):
             resource 0x7f080184 drawable/identity_tidal
             resource 0x7f0e0000 mipmap/ic_launcher
         """
-        self.aliases = [
-            f"""
-            E: activity-alias (line=245)
-              A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@{resource}
-              A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.zarz.mornye.launcher.{name}_{icon}"
-              E: intent-filter
-            """
-            for name in ids for icon, resource in ids.items()
-        ]
+        self.aliases = []
+        for name in ids:
+            for icon, resource in ids.items():
+                suffixes = ("",) if icon == "original" else ("", "_v2")
+                for suffix in suffixes:
+                    self.aliases.append(f"""
+                    E: activity-alias (line=245)
+                      A: http://schemas.android.com/apk/res/android:icon(0x01010002)=@{resource}
+                      A: http://schemas.android.com/apk/res/android:name(0x01010003)="com.zarz.mornye.launcher.{name}_{icon}{suffix}"
+                      E: intent-filter
+                    """)
 
     def test_all_pairs(self):
         check_icons("".join(self.aliases), self.resources)
@@ -46,6 +48,11 @@ class LauncherIconsTest(unittest.TestCase):
     def test_missing_alias(self):
         with self.assertRaisesRegex(ValueError, "Missing launcher aliases"):
             check_icons("".join(self.aliases[1:]), self.resources)
+
+    def test_missing_new_component(self):
+        legacy = [alias for alias in self.aliases if '_v2"' not in alias]
+        with self.assertRaisesRegex(ValueError, "tidal_tidal_v2"):
+            check_icons("".join(legacy), self.resources)
 
 
 if __name__ == "__main__":

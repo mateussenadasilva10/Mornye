@@ -17,6 +17,8 @@ def check_icons(manifest: str, resources: str) -> None:
     # IDs vary between builds. Resolve them from this APK's own resource table.
     names = dict(re.findall(r"^\s*resource (0x[\da-fA-F]+) (\S+)", resources, re.M))
     expected = {f"{name}_{icon}": res for name in ICONS for icon, res in ICONS.items()}
+    expected.update({f"{name}_{icon}_v2": res for name in ICONS
+                     for icon, res in ICONS.items() if icon != "original"})
     errors = []
     for block in re.split(r"^\s*E: activity-alias\b", manifest, flags=re.M)[1:]:
         attrs = block.split("E:", 1)[0]
@@ -53,7 +55,7 @@ def main() -> None:
         )
     except ValueError as error:
         raise SystemExit(f"Incorrect launcher icons in {args.apk}\n{error}") from error
-    print(f"Verified {len(ICONS) ** 2} launcher aliases in {args.apk}")
+    print(f"Verified all launcher aliases in {args.apk}")
 
 
 if __name__ == "__main__":

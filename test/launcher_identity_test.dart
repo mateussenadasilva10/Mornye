@@ -26,7 +26,7 @@ void main() {
       '<activity-alias[^>]+>',
       multiLine: true,
     ).allMatches(manifest).map((m) => m[0]!).toList();
-    expect(aliases, hasLength(16));
+    expect(aliases, hasLength(28));
     expect(
       aliases.singleWhere((a) => a.contains('android:enabled="true"')),
       contains('original_original'),
@@ -35,18 +35,22 @@ void main() {
       for (final icon in IdentityChoice.values) {
         for (final theme in AppThemeStyle.values) {
           final m = AppIdentity(name: name, icon: icon).arguments(theme);
-          final alias = aliases.singleWhere(
-            (a) => a.contains('.launcher.${m['name']}_${m['icon']}"'),
-          );
-          expect(alias, contains('.MainActivity'));
           final resource = m['icon'] == 'original'
               ? '@mipmap/ic_launcher'
               : '@drawable/identity_${m['icon']}';
-          expect(alias, contains('android:icon="$resource"'));
+          final base = ".launcher.${m['name']}_${m['icon']}";
+          for (final component in [
+            base,
+            if (m['icon'] != 'original') "${base}_v2",
+          ]) {
+            final alias = aliases.singleWhere((a) => a.contains('$component"'));
+            expect(alias, contains('.MainActivity'));
+            expect(alias, contains('android:icon="$resource"'));
+          }
         }
       }
     }
-    expect('android.intent.category.LAUNCHER"'.allMatches(manifest).length, 16);
+    expect('android.intent.category.LAUNCHER"'.allMatches(manifest).length, 28);
   });
 
   test(

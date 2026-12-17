@@ -35,12 +35,14 @@ void main() {
       for (final icon in IdentityChoice.values) {
         for (final theme in AppThemeStyle.values) {
           final m = AppIdentity(name: name, icon: icon).arguments(theme);
-          expect(
-            aliases.singleWhere(
-              (a) => a.contains('.launcher.${m['name']}_${m['icon']}"'),
-            ),
-            contains('.MainActivity'),
+          final alias = aliases.singleWhere(
+            (a) => a.contains('.launcher.${m['name']}_${m['icon']}"'),
           );
+          expect(alias, contains('.MainActivity'));
+          final resource = m['icon'] == 'original'
+              ? '@mipmap/ic_launcher'
+              : '@drawable/identity_${m['icon']}';
+          expect(alias, contains('android:icon="$resource"'));
         }
       }
     }

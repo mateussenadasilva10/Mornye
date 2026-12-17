@@ -28,6 +28,8 @@ jobs:
         run: flutter pub get
       - name: Generate localizations
         run: dart scripts/gen_l10n.dart
+      - name: Test launcher icon verification
+        run: python3 -B scripts/test_check_launcher_icons.py
       - name: Run themes, identity, localization and migration tests
         run: flutter test test/launcher_identity_test.dart test/music_theme_test.dart test/localization_import_test.dart test/locale_migration_test.dart test/lyrics_translation_provider_test.dart test/link_app_settings_sync_test.dart
 
@@ -112,8 +114,6 @@ jobs:
           dart scripts/prepare_flutter_sdk.dart
           flutter pub get
           dart scripts/gen_l10n.dart
-      - name: Generate application icons
-        run: dart run flutter_launcher_icons
       - name: Compile ARM64 release APK
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
@@ -188,6 +188,8 @@ jobs:
           echo "artifact=$name" >> "$GITHUB_OUTPUT"
           printf '### Mornye PT-BR Android\n\n- Version: %s\n- Variant: %s\n- Signing: %s\n- APK: %s.apk\n' \
             "$version" "$variant" "$signing" "$name" >> "$GITHUB_STEP_SUMMARY"
+      - name: Check launcher icons in the signed APK
+        run: python3 scripts/check_launcher_icons.py dist/pt-br/*.apk --aapt2 "$ANDROID_HOME/build-tools/37.0.0/aapt2"
       - name: Upload signed ARM64 APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

@@ -172,14 +172,11 @@ dev_dependencies:
   video_player_platform_interface: 6.9.0
 
 flutter_launcher_icons:
-  android: true
+  # Android launcher assets are checked in. The generator would replace
+  # every activity-alias icon with ic_launcher, breaking theme selection.
+  android: false
   ios: true
   image_path: "icon.png"
-  image_path_android: "icon_android.png"
-  adaptive_icon_background: "#1E4E4F"
-  adaptive_icon_foreground: "icon_foreground_android.png"
-  adaptive_icon_foreground_inset: 0
-  adaptive_icon_monochrome: "icon_monochrome_android.png"
   ios_content_mode: scaleAspectFill
   remove_alpha_ios: true
   background_color_ios: "#1E4E4F"

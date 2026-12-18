@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/constants/app_info.dart';
 
 void main() {
+  test('the version in About matches the signed build inputs', () {
+    expect(File('pubspec.yaml').readAsLinesSync(),
+        contains('version: ${AppInfo.version}+${AppInfo.buildNumber}'));
+  });
   test('release builds show the stable version on every platform', () {
     expect(AppInfo.versionLabel(debug: false), AppInfo.version);
   });

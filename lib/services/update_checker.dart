@@ -235,7 +235,7 @@ class UpdateChecker {
            },
        _supportedAbis = supportedAbis;
 
-  /// Android updates come from the main repository; desktop packages are
+  /// Android updates come from the PT-BR fork; desktop packages are
   /// released in their own.
   String get _releaseRepo => _host.os == UpdateHost.android.os
       ? AppInfo.androidUpdateRepo
@@ -454,7 +454,15 @@ class UpdateChecker {
     }
   }
 
-  static bool _isNewerVersion(String latest, String current) {
+  bool _isNewerVersion(String latest, String current) {
+    // A fork release can keep the upstream version while advancing the build.
+    if (_host.os == 'android') {
+      final tag = RegExp(r'^(\d+\.\d+\.\d+)-ptbr\.(\d+)$').firstMatch(latest);
+      if (tag != null && tag[1] == current) {
+        final build = int.tryParse(tag[2]!);
+        return build != null && build > int.parse(AppInfo.buildNumber);
+      }
+    }
     try {
       final latestBase = latest.split('-').first;
       final currentBase = current.split('-').first;

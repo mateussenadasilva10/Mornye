@@ -16,6 +16,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/playback_seek_preview.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -106,6 +107,19 @@ class PlayerPlaybackControls extends ConsumerWidget {
     final desktopMornye = mornye && edgeAligned;
     final music = context.music;
     final tidal = music?.tidal == true;
+    final qualityBadges = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: _QualityBadge(
+            metadata: metadata,
+            colorScheme: colorScheme,
+            plain: desktopMornye,
+          ),
+        ),
+        PlaybackTempoBadge(colorScheme: colorScheme),
+      ],
+    );
     final showModes =
         kind.isSong && showPlaybackModes && (!mornye || edgeAligned);
     final skipSize = desktopMornye ? 30.0 : 40.0;
@@ -313,24 +327,12 @@ class PlayerPlaybackControls extends ConsumerWidget {
                   // speed takes the place, always in reach.
                   child: spoken
                       ? PlayerSpeedChip(colorScheme: colorScheme)
+                      : isDesktopPlatform
+                      ? AutoMixStatusBadge(idle: qualityBadges)
                       : Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child: _QualityBadge(
-                                    metadata: metadata,
-                                    colorScheme: colorScheme,
-                                    plain: desktopMornye,
-                                  ),
-                                ),
-                                PlaybackTempoBadge(colorScheme: colorScheme),
-                              ],
-                            ),
-                            // Mornye's pills sit at the top of their touch
-                            // target: the status goes right under them.
+                            qualityBadges,
                             Transform.translate(
                               offset: Offset(
                                 0,
@@ -551,8 +553,11 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         colorScheme: colorScheme,
                       )
                     : spoken
+                    // Quieter fills than the seconds skips, like the footer's.
                     ? ExpressiveIconButton(
+                        key: const ValueKey('spoken-previous'),
                         foregroundColor: colorScheme.onSurfaceVariant,
+                        backgroundColor: colorScheme.surfaceContainerHigh,
                         tooltip: previousTooltip,
                         icon: const Icon(Icons.skip_previous),
                         onPressed: controller.previous,
@@ -565,7 +570,9 @@ class PlayerPlaybackControls extends ConsumerWidget {
                       )
                     : spoken
                     ? ExpressiveIconButton(
+                        key: const ValueKey('spoken-next'),
                         foregroundColor: colorScheme.onSurfaceVariant,
+                        backgroundColor: colorScheme.surfaceContainerHigh,
                         tooltip: nextTooltip,
                         icon: const Icon(Icons.skip_next),
                         onPressed: controller.next,

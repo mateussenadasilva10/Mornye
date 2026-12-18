@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the audio-only Media3 FFmpeg renderer. Its private static libraries
-# must not resolve symbols from FFmpegKit, which uses a different FFmpeg ABI.
+# must not resolve symbols from FFmpegKit, which uses a different codec build.
 set -euo pipefail
 
 output=$1
@@ -24,26 +24,13 @@ fetch() {
     fi
 }
 
-# The original pinned revision is no longer available upstream.
-# Pin the maintained FFmpeg 9.1 AC-4 branch to an exact Git commit.
 revision=4374b419f9acaf0aa8be5328433cb62765718d85
 source_dir="$work/FFmpeg-$revision"
-if [[ ! -d "$source_dir/.git" ]] || [[ "$(git -C "$source_dir" rev-parse HEAD 2>/dev/null || true)" != "$revision" ]]; then
-    rm -rf "$source_dir"
-    mkdir -p "$source_dir"
-    git -C "$source_dir" init -q
-    git -C "$source_dir" fetch --depth=1 https://github.com/ferrellsl/ffmpeg-ac4.git "$revision"
-    git -C "$source_dir" checkout --detach FETCH_HEAD
-fi
-[[ "$(git -C "$source_dir" rev-parse HEAD)" == "$revision" ]] || {
-    echo "FFmpeg AC-4 revision mismatch" >&2
-    exit 1
-}
-git -C "$source_dir" diff --quiet HEAD -- || {
-    echo "FFmpeg AC-4 source has local modifications" >&2
-    exit 1
-}
-# Ensure the source's configure tools are executable.
+fetch "https://codeload.github.com/ferrellsl/ffmpeg-ac4/tar.gz/$revision" "$work/ffmpeg.tar.gz" \
+    18dcce166fecd8a1067246d7888ef522863140a7f67c3f5bd5ee476820cb4129
+mkdir -p "$source_dir"
+tar -xzf "$work/ffmpeg.tar.gz" --strip-components=1 -C "$source_dir"
+# The source archive records these shell tools as ordinary data files.
 chmod +x "$source_dir/configure" "$source_dir"/ffbuild/*.sh
 
 base="https://raw.githubusercontent.com/androidx/media/$media3/libraries/decoder_ffmpeg/src/main"

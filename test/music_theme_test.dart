@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/screens/settings/backup_restore_page.dart';
+import 'package:mornye/providers/app_backup_provider.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';

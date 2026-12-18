@@ -184,7 +184,14 @@ extension _HomeTabExploreUI on _HomeTabState {
       button: true,
       label: context.l10n.a11yOpenItem(item.type, item.name),
       child: TvTapTarget(
-        onTap: () => _navigateToExploreItem(item, itemContext),
+        onTap: () => _navigateToExploreItem(
+          item,
+          itemContext,
+          previewCacheWidth: CachedCoverImage.cacheExtentForLogicalSize(
+            itemContext,
+            coverSize,
+          ),
+        ),
         child: SizedBox(
           width: cardSize,
           child: Padding(
@@ -323,13 +330,18 @@ extension _HomeTabExploreUI on _HomeTabState {
 
   void _navigateToExploreItem(
     ExploreItem item,
-    BuildContext itemContext,
-  ) async {
+    BuildContext itemContext, {
+    int? previewCacheWidth,
+  }) async {
     final extensionId = _providerIdForExploreItem(item);
 
     switch (item.type) {
       case 'track':
-        _showTrackBottomSheet(item, itemContext);
+        _showTrackBottomSheet(
+          item,
+          itemContext,
+          previewCacheWidth: previewCacheWidth,
+        );
         return;
       case 'album':
         if (extensionId == null) {
@@ -343,6 +355,7 @@ extension _HomeTabExploreUI on _HomeTabState {
             albumId: item.id,
             albumName: item.name,
             coverUrl: item.coverUrl,
+            previewCacheWidth: previewCacheWidth,
           ),
         );
         return;
@@ -382,7 +395,14 @@ extension _HomeTabExploreUI on _HomeTabState {
     }
   }
 
-  void _showTrackBottomSheet(ExploreItem item, BuildContext itemContext) {
+  void _showTrackBottomSheet(
+    ExploreItem item,
+    BuildContext itemContext, {
+    int? previewCacheWidth,
+  }) {
+    void openAlbum() =>
+        _navigateToTrackAlbum(item, previewCacheWidth: previewCacheWidth);
+
     if (isDesktopPlatform) {
       final origin =
           contextMenuPositionBelow(itemContext) ??
@@ -401,7 +421,7 @@ extension _HomeTabExploreUI on _HomeTabState {
             ContextMenuAction(
               icon: Icons.album,
               label: context.l10n.homeGoToAlbum,
-              onSelected: () => _navigateToTrackAlbum(item),
+              onSelected: openAlbum,
             ),
           ],
         ],
@@ -433,7 +453,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                 label: menuContext.l10n.homeGoToAlbum,
                 onPressed: () {
                   Navigator.pop(menuContext);
-                  _navigateToTrackAlbum(item);
+                  openAlbum();
                 },
               ),
             ],
@@ -527,7 +547,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                   title: Text(context.l10n.homeGoToAlbum),
                   onTap: () {
                     Navigator.pop(context);
-                    _navigateToTrackAlbum(item);
+                    openAlbum();
                   },
                 ),
               ],
@@ -844,7 +864,7 @@ extension _HomeTabExploreUI on _HomeTabState {
     );
   }
 
-  Future<void> _navigateToTrackAlbum(ExploreItem item) async {
+  void _navigateToTrackAlbum(ExploreItem item, {int? previewCacheWidth}) {
     if (item.albumId != null && item.albumId!.isNotEmpty) {
       final extensionId = _providerIdForExploreItem(item);
       if (extensionId == null) {
@@ -857,8 +877,9 @@ extension _HomeTabExploreUI on _HomeTabState {
         (context) => ExtensionAlbumScreen(
           extensionId: extensionId,
           albumId: item.albumId!,
-          albumName: item.albumName ?? 'Album',
+          albumName: item.albumName ?? '',
           coverUrl: item.coverUrl,
+          previewCacheWidth: previewCacheWidth,
         ),
       );
     } else {
@@ -886,7 +907,7 @@ class _ExploreSectionPage extends StatelessWidget {
   final double itemExtent;
   final double itemHeight;
   final Widget Function(BuildContext context, ExploreItem item) itemBuilder;
-  final void Function(ExploreItem item, BuildContext itemContext) onOpen;
+  final ExploreItemTap onOpen;
 
   static const double _gap = 24;
 
@@ -909,11 +930,19 @@ class _ExploreSectionPage extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final radius = BorderRadius.circular(context.tokens.radiusThumb);
     final cover = item.coverUrl;
+    final thumbSize = width * 0.16;
     final description = item.description?.trim() ?? '';
     return Builder(
       builder: (itemContext) => InkWell(
         borderRadius: radius,
-        onTap: () => onOpen(item, itemContext),
+        onTap: () => onOpen(
+          item,
+          itemContext,
+          previewCacheWidth: CachedCoverImage.cacheExtentForLogicalSize(
+            itemContext,
+            cover == item.featuredCoverUrl ? width : thumbSize,
+          ),
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -992,8 +1021,8 @@ class _ExploreSectionPage extends StatelessWidget {
                             const SizedBox(width: 12),
                             CachedCoverImage(
                               imageUrl: cover,
-                              width: width * 0.16,
-                              height: width * 0.16,
+                              width: thumbSize,
+                              height: thumbSize,
                               borderRadius: radius,
                             ),
                           ],

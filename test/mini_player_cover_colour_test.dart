@@ -30,6 +30,7 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
+import 'support/player_surface.dart';
 
 class _Collections extends LibraryCollectionsNotifier {
   @override
@@ -117,6 +118,14 @@ Future<File> _writeCover(WidgetTester tester, Color color) async {
     await cover.writeAsBytes(bytes!.buffer.asUint8List());
   });
   return cover;
+}
+
+Future<Object> _fullCoverKey(WidgetTester tester, MediaItem item) {
+  final context = tester.element(find.byType(MiniPlayer));
+  return coverImageProvider(
+    item.artUri.toString(),
+    cacheWidth: PlayerArtwork.transitionCacheWidth(context),
+  )!.obtainKey(ImageConfiguration.empty);
 }
 
 /// Lets background work finish without starting any palette job.
@@ -241,12 +250,6 @@ void main() {
         title: 'Track',
         artUri: Uri.file(cover.path),
       );
-      final fullProvider = coverImageProvider(
-        item.artUri.toString(),
-        // Full-bleed artwork fills 66% of this 1600 px portrait window.
-        cacheWidth: 1056,
-      )!;
-      final key = await fullProvider.obtainKey(ImageConfiguration.empty);
       final miniKey = await coverImageProvider(
         item.artUri.toString(),
         cacheWidth: PlayerArtwork.miniCacheWidth,
@@ -255,6 +258,7 @@ void main() {
       await tester.pumpWidget(
         _player(Stream.value(item), mornye: false, coverStyle: coverStyle),
       );
+      final key = await _fullCoverKey(tester, item);
       for (
         var i = 0;
         i < 100 &&
@@ -308,12 +312,9 @@ void main() {
       title: 'Track',
       artUri: Uri.file(cover.path),
     );
-    final key = await coverImageProvider(
-      item.artUri.toString(),
-      cacheWidth: 1056,
-    )!.obtainKey(ImageConfiguration.empty);
     final cache = PaintingBinding.instance.imageCache;
     await tester.pumpWidget(_player(Stream.value(item)));
+    final key = await _fullCoverKey(tester, item);
     for (var i = 0; i < 100 && !cache.statusForKey(key).keepAlive; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),
@@ -347,6 +348,27 @@ void main() {
       await tester.pump();
       expect(await _settledColor(tester, cover), isNotNull);
     }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('only the latest cover warms when the surface returns', (
+    tester,
+  ) async {
+    await startPlayerSurface(displayed: false);
+    final skipped = await _writeCover(tester, Colors.orange);
+    final current = await _writeCover(tester, Colors.teal);
+    final items = StreamController<MediaItem?>();
+    addTearDown(items.close);
+    await tester.pumpWidget(_player(items.stream));
+    for (final cover in [skipped, current]) {
+      items.add(MediaItem(id: cover.path, title: 'Track', artUri: cover.uri));
+      await tester.pump();
+    }
+
+    await displayPlayerSurface(true);
+    await tester.pump();
+    expect(await _settledColor(tester, current), isNotNull);
+    expect(CoverPalette.peekSourceColor(skipped.path), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

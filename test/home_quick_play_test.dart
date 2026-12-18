@@ -352,13 +352,15 @@ void main() {
   });
 
   group('Home', () {
-    testWidgets(
-      'phone shelves build near the viewport and restore their scroll',
-      (tester) async {
+    for (final (device, width) in [('phone', 393.0), ('tablet', 960.0)]) {
+      testWidgets('$device builds nearby shelves and restores their scroll', (
+        tester,
+      ) async {
         final firstSections = [
           HomeSection.recentlyAdded,
           HomeSection.quickPlay,
           HomeSection.recommended,
+          HomeSection.continueListening,
           HomeSection.newReleases,
         ];
         final order = [
@@ -395,8 +397,7 @@ void main() {
             child: _home,
           ),
           mornye: true,
-          saved: false,
-          width: 393,
+          width: width,
           height: 640,
           settings: _noFeed.copyWith(homeLayout: layout),
         );
@@ -404,11 +405,16 @@ void main() {
           'Recently added',
           'Quick play',
           'Recommended for you',
+          'Continue listening',
           'New releases',
         ];
         expect(
           headings.where((title) => find.text(title).evaluate().isNotEmpty),
-          ['Recently added', 'Quick play'],
+          [
+            'Recently added',
+            'Quick play',
+            if (device == 'tablet') 'Recommended for you',
+          ],
         );
         expect(find.text('Last shelf album'), findsNothing);
 
@@ -461,8 +467,8 @@ void main() {
         await _settle(tester);
         expect(recentPosition().pixels, 180);
         expect(tester.takeException(), isNull);
-      },
-    );
+      });
+    }
 
     testWidgets('shows nine covers in three rows under Shortcuts', (
       tester,

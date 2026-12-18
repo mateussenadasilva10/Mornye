@@ -544,7 +544,7 @@ class AppSliverHeader extends StatelessWidget {
               ),
       );
     }
-    return SliverAppBar(
+    final header = SliverAppBar(
       expandedHeight: maxHeight,
       collapsedHeight: kToolbarHeight,
       floating: false,
@@ -721,6 +721,11 @@ class AppSliverHeader extends StatelessWidget {
         },
       ),
     );
+    // The frosted toolbar controls sit side by side, so they can share a
+    // single blur. A moving title action may pass under one of the controls.
+    return barGlass && titleTrailing == null
+        ? BackdropGroup(child: header)
+        : header;
   }
 }
 

@@ -69,6 +69,7 @@ class PlayerWidgetConfigurationActivity : Activity() {
             "artwork" to R.string.player_widget_artwork,
             "light" to R.string.player_widget_light,
             "dark" to R.string.player_widget_dark,
+            "app" to R.string.player_widget_app,
         ).forEachIndexed { index, (key, label) ->
             val tile = themeTile(key, getString(label))
             themes.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {

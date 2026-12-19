@@ -76,6 +76,7 @@ import 'package:mornye/widgets/network_offline_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/playlist_sync_dialog.dart';
 import 'package:mornye/widgets/preview_button.dart';
+import 'package:mornye/widgets/reveal_collection_track.dart';
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
@@ -90,11 +91,13 @@ String? _resolveRawCoverUrl(Track track) =>
 class LibraryTracksFolderScreen extends ConsumerStatefulWidget {
   final LibraryTracksFolderMode mode;
   final String? playlistId;
+  final String? focusTrackId;
 
   const LibraryTracksFolderScreen({
     super.key,
     required this.mode,
     this.playlistId,
+    this.focusTrackId,
   });
 
   @override
@@ -107,6 +110,8 @@ class _LibraryTracksFolderScreenState
     with
         SelectionModeMixin<LibraryTracksFolderScreen>,
         CollapsingHeaderScrollMixin<LibraryTracksFolderScreen> {
+  final _rows = GlobalKey();
+  bool _focusScheduled = false;
   UserPlaylistCollection? playlist;
   final _folderData = LibraryTracksFolderData();
 
@@ -472,6 +477,15 @@ class _LibraryTracksFolderScreenState
         ),
     };
     final folderTracks = _folderData.tracks;
+    final focus = widget.focusTrackId;
+    if (focus != null &&
+        !_focusScheduled &&
+        !isDesktopPlatform &&
+        folderTracks.isNotEmpty) {
+      _focusScheduled = true;
+      final index = folderTracks.indexWhere((track) => track.id == focus);
+      if (index >= 0) revealCollectionTrack(_rows, scrollController, index);
+    }
     // The desktop table and its keyboard actions share all the flags.
     // Phone rows subscribe individually in the displayed order.
     final inHistory = isDesktopPlatform && !_editingOrder
@@ -618,6 +632,7 @@ class _LibraryTracksFolderScreenState
               horizontal: wideListInset(context),
             ).copyWith(top: collectionRunTopGap(context)),
             sliver: SliverList(
+              key: widget.focusTrackId == null ? null : _rows,
               delegate: SliverChildBuilderDelegate((context, index) {
                 final entry = entries[index];
                 final isSelected = selectedIds.contains(entry.key);
@@ -633,6 +648,7 @@ class _LibraryTracksFolderScreenState
                         entry: entry,
                         artworkSource: artworkSources?[index],
                         mode: widget.mode,
+                        origin: _origin,
                         folderTracks: folderTracks,
                         trackIndex: index,
                         history: rowHistory(index),
@@ -731,11 +747,18 @@ class _LibraryTracksFolderScreenState
     }
   }
 
+  String? get _origin => switch (widget.mode) {
+    LibraryTracksFolderMode.playlist =>
+      widget.playlistId == null ? null : 'playlist:${widget.playlistId}',
+    LibraryTracksFolderMode.loved => 'loved',
+    LibraryTracksFolderMode.wishlist => 'wishlist',
+  };
+
   Future<void> _playFrom(List<Track> tracks, int index) async {
     try {
       await ref
           .read(playbackProvider.notifier)
-          .playTrackList(tracks, startIndex: index);
+          .playTrackList(tracks, collectionOrigin: _origin, startIndex: index);
     } catch (error) {
       if (mounted) showCannotOpenFileSnackBar(context, error);
     }
@@ -1365,7 +1388,9 @@ class _LibraryTracksFolderScreenState
 
     try {
       await ref.read(musicPlayerControllerProvider).setShuffle(false);
-      await ref.read(playbackProvider.notifier).playTrackList(tracks);
+      await ref
+          .read(playbackProvider.notifier)
+          .playTrackList(tracks, collectionOrigin: _origin);
     } catch (e) {
       if (mounted) showCannotOpenFileSnackBar(context, e);
     }
@@ -1379,7 +1404,11 @@ class _LibraryTracksFolderScreenState
     try {
       await ref
           .read(playbackProvider.notifier)
-          .playTrackList(tracks, startIndex: Random().nextInt(tracks.length));
+          .playTrackList(
+            tracks,
+            collectionOrigin: _origin,
+            startIndex: Random().nextInt(tracks.length),
+          );
       await ref.read(musicPlayerControllerProvider).setShuffle(true);
     } catch (e) {
       if (mounted) showCannotOpenFileSnackBar(context, e);
@@ -1542,6 +1571,7 @@ class _CollectionTrackTile extends ConsumerWidget {
   final CollectionTrackEntry entry;
   final String? artworkSource;
   final LibraryTracksFolderMode mode;
+  final String? origin;
   final List<Track> folderTracks;
   final int trackIndex;
   final ProviderListenable<bool> history;
@@ -1554,6 +1584,7 @@ class _CollectionTrackTile extends ConsumerWidget {
     required this.entry,
     this.artworkSource,
     required this.mode,
+    required this.origin,
     required this.folderTracks,
     required this.trackIndex,
     required this.history,
@@ -1743,7 +1774,11 @@ class _CollectionTrackTile extends ConsumerWidget {
     try {
       await ref
           .read(playbackProvider.notifier)
-          .playTrackList(folderTracks, startIndex: trackIndex);
+          .playTrackList(
+            folderTracks,
+            collectionOrigin: origin,
+            startIndex: trackIndex,
+          );
     } catch (error) {
       if (!context.mounted) return;
       showCannotOpenFileSnackBar(context, error);

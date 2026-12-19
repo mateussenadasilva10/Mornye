@@ -486,6 +486,21 @@ class PlayerWidgetProvider : AppWidgetProvider() {
          * system provides them. Artwork derives tonal roles from the cover.
          */
         fun palette(context: Context, theme: String?, seed: Int): Palette {
+            if (theme == "app") {
+                val style = context.getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE)
+                    .getString("flutter.theme_style", null)
+                val white = Color.WHITE
+                val black = Color.BLACK
+                val muted = 0xffb3b3b3.toInt()
+                return when (style) {
+                    "spotify" -> Palette(0xff121212.toInt(), white, muted, 0xff1ed760.toInt(),
+                        black, 0xff242424.toInt(), white)
+                    "tidal" -> Palette(black, white, muted, white, black, 0xff1d1d1d.toInt(), white)
+                    "deezer" -> Palette(0xff141216.toInt(), white, 0xffdfcff8.toInt(),
+                        0xffcf93ff.toInt(), black, 0xff402452.toInt(), white)
+                    else -> tonalPalette(seed, dark = true)
+                }
+            }
             if (theme != "light" && theme != "dark") return tonalPalette(seed, dark = true)
             val dark = theme == "dark"
             if (Build.VERSION.SDK_INT < 31) return tonalPalette(0xff6750a4.toInt(), dark)
@@ -711,6 +726,16 @@ object PlayerWidgetBridge : FlutterEngine.EngineLifecycleListener {
                         result.success(null)
                         pendingCommand?.let { command(it) {} }
                         pendingCommand = null
+                    }
+                    "refreshTheme" -> {
+                        worker.execute {
+                            try {
+                                PlayerWidgetProvider.update(app)
+                                main.post { result.success(null) }
+                            } catch (error: Exception) {
+                                main.post { result.error("widget_theme_failed", error.message, null) }
+                            }
+                        }
                     }
                     "getInstalledWidgetCount" -> {
                         worker.execute {

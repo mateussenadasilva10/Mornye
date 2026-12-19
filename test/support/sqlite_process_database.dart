@@ -19,7 +19,7 @@ class SqliteProcessDatabase implements Database, Transaction {
 
   static Future<SqliteProcessDatabase> open({String path = ':memory:'}) async =>
       SqliteProcessDatabase._(
-        await Process.start('python3', [
+        await Process.start(Platform.isWindows ? 'python' : 'python3', [
           '-u',
           '-c',
           r'''

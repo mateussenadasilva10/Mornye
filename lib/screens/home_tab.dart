@@ -255,8 +255,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
   /// selected online provider.
   bool get _offersLibraryScope =>
       widget.mode == HomeTabMode.search &&
-      context.isMornye &&
-      isDesktopPlatform;
+      ((context.isMornye && isDesktopPlatform) ||
+          (context.music != null && !isDesktopPlatform));
   bool _searchesLibrary = false;
   String _libraryQuery = '';
   Timer? _libraryQueryDebounce;
@@ -1016,7 +1016,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
       explicitSearchProvider,
       extensions,
     );
-    final searchToolbar = _offersLibraryScope;
+    final searchToolbar = _offersLibraryScope && isDesktopPlatform;
     // Search opens on the feed when one shows or may still arrive. The
     // Mornye desktop page turns it into Browse tiles instead.
     final feedExpected =
@@ -1209,6 +1209,37 @@ class _HomeTabState extends ConsumerState<HomeTab>
               AppRefreshIndicator.sliver(enabled: showExplore || showFeedError),
               if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
               if (_showsSearch && !searchToolbar) _buildSearchBarSliver(),
+              if (_offersLibraryScope && !isDesktopPlatform)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final local in [false, true])
+                          ChoiceChip(
+                            key: ValueKey(
+                              local ? "scope-library" : "scope-online",
+                            ),
+                            showCheckmark: false,
+                            label: Text(
+                              local
+                                  ? context.l10n.navLibrary
+                                  : context.l10n.librarySourceOnline,
+                            ),
+                            tooltip: local
+                                ? context.l10n.searchCollection
+                                : null,
+                            selected: _searchingLibrary == local,
+                            onSelected: (_) => _setSearchScope(library: local),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               if (context.music?.spotify == true && !isDesktopPlatform) ...[
                 if (_showsHome) const SliverToBoxAdapter(child: SpotifyHome()),
                 if (_showsSearch &&

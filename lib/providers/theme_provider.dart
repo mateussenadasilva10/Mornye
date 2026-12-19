@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
@@ -253,6 +254,21 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
   Future<void> setStyle(AppThemeStyle style) async {
     _editState((current) => current.copyWith(style: style));
     await _saveToStorage();
+    unawaited(_refreshWidgetTheme());
+  }
+
+  Future<void> _refreshWidgetTheme() async {
+    if (defaultTargetPlatform == TargetPlatform.android) {
+      try {
+        await const MethodChannel(
+          'com.zarz.mornye/player_widget',
+        ).invokeMethod<void>('refreshTheme');
+      } on MissingPluginException {
+        // Tests and non-Android hosts have no widget receiver.
+      } on PlatformException {
+        // The next playback update will refresh any installed widgets.
+      }
+    }
   }
 
   Future<void> setUseDynamicColor(bool value) async {

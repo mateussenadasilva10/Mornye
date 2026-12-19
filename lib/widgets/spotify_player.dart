@@ -1,3 +1,4 @@
+import 'package:mornye/widgets/music_source_header.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -196,8 +197,10 @@ class SpotifyPlayer extends ConsumerWidget {
     required this.onTimer,
     required this.onQueue,
     required this.onPlaylist,
+    required this.onAlbum,
     required this.onAudioInfo,
   });
+  final VoidCallback onAlbum;
   final MediaItem item;
   final PlayerMetadataController metadata;
   final PlaybackSeekPreview seekPreview;
@@ -217,7 +220,7 @@ class SpotifyPlayer extends ConsumerWidget {
     final volume = ref.watch(
       settingsProvider.select((s) => s.playerShowVolume),
     );
-    final album = item.album?.trim() ?? '';
+
     final shuffle = watchPlaybackMode(context, ref, PlayerPlaybackMode.shuffle);
     final repeat = watchPlaybackMode(context, ref, PlayerPlaybackMode.repeat);
     Widget action(
@@ -275,31 +278,10 @@ class SpotifyPlayer extends ConsumerWidget {
                             size: 34,
                           ),
                           Expanded(
-                            child: Column(
-                              children: [
-                                Text(
-                                  album.isEmpty
-                                      ? context.l10n.nowPlayingTitle
-                                      : 'Tocando do álbum',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                if (album.isNotEmpty)
-                                  Text(
-                                    album,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                              ],
+                            child: MusicSourceHeader(
+                              item: item,
+                              ink: Colors.white,
+                              openAlbum: onAlbum,
                             ),
                           ),
                           action(
@@ -486,6 +468,11 @@ class SpotifyPlayer extends ConsumerWidget {
                   ),
                 ),
               ),
+            ),
+            MusicQualityLine(
+              metadata: metadata,
+              ink: Colors.white,
+              onTap: onAudioInfo,
             ),
             Row(
               children: [

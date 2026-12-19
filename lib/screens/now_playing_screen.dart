@@ -534,6 +534,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         !isDesktopPlatform &&
         _currentPage == 0) {
       return SpotifyPlayer(
+        onAlbum: () => _goToCurrentAlbum(mediaItem: mediaItem, source: source),
         item: mediaItem,
         metadata: _trackMetadata,
         seekPreview: _seekPreview,
@@ -563,6 +564,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         !isDesktopPlatform &&
         _currentPage == 0) {
       return DeezerPlayer(
+        onAlbum: () => _goToCurrentAlbum(mediaItem: mediaItem, source: source),
+        metadata: _trackMetadata,
         item: mediaItem,
         seekPreview: _seekPreview,
         onClose: _minimize,

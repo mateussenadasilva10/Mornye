@@ -71,6 +71,7 @@ class _Playback extends PlaybackController {
   @override
   Future<void> playTrackList(
     List<Track> tracks, {
+    String? collectionOrigin,
     int startIndex = 0,
     String? startPath,
   }) async =>

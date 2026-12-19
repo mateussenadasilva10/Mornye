@@ -18,6 +18,8 @@ class PlayableMedia {
   final String source;
   final String? originSource;
   final String title;
+  final String? collectionOrigin;
+  final String? originTrackId;
   final String artist;
   final String album;
 
@@ -50,6 +52,8 @@ class PlayableMedia {
     required this.source,
     this.originSource,
     required this.title,
+    this.collectionOrigin,
+    this.originTrackId,
     required this.artist,
     this.album = '',
     this.albumArtist,
@@ -79,6 +83,8 @@ class PlayableMedia {
           source: source,
           originSource: originSource,
           title: title,
+          collectionOrigin: collectionOrigin,
+          originTrackId: originTrackId,
           artist: artist,
           album: album,
           albumArtist: albumArtist,
@@ -115,6 +121,8 @@ class PlayableMedia {
     'title': title,
     'artist': artist,
     'album': album,
+    'collectionOrigin': ?collectionOrigin,
+    'originTrackId': ?originTrackId,
     if (albumArtist != null && albumArtist!.isNotEmpty)
       'albumArtist': albumArtist,
     if (trackNumber != null && trackNumber! > 0) 'trackNumber': trackNumber,
@@ -165,6 +173,12 @@ class PlayableMedia {
       originSource: json['originSource'] as String?,
       title: json['title'] as String? ?? '',
       artist: json['artist'] as String? ?? '',
+      originTrackId: json['originTrackId'] is String
+          ? json['originTrackId'] as String
+          : null,
+      collectionOrigin: json['collectionOrigin'] is String
+          ? json['collectionOrigin'] as String
+          : null,
       album: json['album'] as String? ?? '',
       albumArtist: json['albumArtist'] as String?,
       trackNumber: readPositiveInt(json['trackNumber']),
@@ -229,6 +243,8 @@ class PlayableMedia {
           : null,
       isLive: kind.isLive ? true : null,
       extras: {
+        'collectionOrigin': ?collectionOrigin,
+        'originTrackId': ?originTrackId,
         'source': source,
         if (!kind.isSong) 'kind': kind.name,
         'collectionId': ?collectionId,
@@ -266,12 +282,18 @@ String? normalizeArtUri(String cover) {
 /// A collection or catalog [track] that plays the file at [path]. A
 /// `network://` cover stays the reference, its [PlayableMedia.coverReference],
 /// while a network [path] plays; a local file shows its own cover instead.
-PlayableMedia playableFromTrack(Track track, String path) {
+PlayableMedia playableFromTrack(
+  Track track,
+  String path, {
+  String? collectionOrigin,
+}) {
   final cover = track.coverUrl ?? '';
   return PlayableMedia(
     id: path,
     source: path,
     title: track.name,
+    collectionOrigin: collectionOrigin,
+    originTrackId: collectionOrigin == null ? null : track.id,
     artist: track.artistName,
     album: track.albumName,
     albumArtist: track.albumArtist,

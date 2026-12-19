@@ -30,12 +30,56 @@ jobs:
         run: dart scripts/gen_l10n.dart
       - name: Test launcher icon verification
         run: python3 -B scripts/test_check_launcher_icons.py
-      - name: Run themes, identity, localization and migration tests
-        run: flutter test test/launcher_identity_test.dart test/music_theme_test.dart test/localization_import_test.dart test/locale_migration_test.dart test/lyrics_translation_provider_test.dart test/link_app_settings_sync_test.dart
+      - name: Analyze application and tests
+        run: dart analyze lib test
+      - name: Run Android fork regressions
+        run: >-
+          flutter test --concurrency=3
+          test/launcher_identity_test.dart
+          test/music_theme_test.dart
+          test/localization_import_test.dart
+          test/locale_migration_test.dart
+          test/lyrics_translation_provider_test.dart
+          test/link_app_settings_sync_test.dart
+          test/main_shell_rebuild_test.dart
+          test/tidal_pages_test.dart
+          test/mini_player_cover_colour_test.dart
+          test/player_artwork_theme_test.dart
+          test/player_quality_badge_test.dart
+          test/appearance_settings_test.dart
+          test/update_checker_test.dart
+          test/backup_listening_test.dart
+          test/backup_restore_picker_test.dart
+          test/network_stream_quality_test.dart
+          test/external_playlist_source_test.dart
+          test/playlist_sync_test.dart
+          test/playlist_sync_dialog_test.dart
+          test/playlist_batch_publication_test.dart
+          test/link_collection_sync_test.dart
+          test/artist_utils_test.dart
+          test/library_artist_songs_test.dart
+          test/library_queue_store_sql_test.dart
+          test/mornye_all_artists_test.dart
+          test/extension_auto_update_test.dart
+          test/collection_reorder_ui_test.dart
+          test/app_info_version_test.dart
+          test/pt_br_features_test.dart
+          test/playlist_playback_test.dart
+          test/equalizer_test.dart
+          test/equalizer_parametric_test.dart
+          test/local_playback_queue_test.dart
+          test/player_widget_service_test.dart
+          test/theme_provider_persistence_test.dart
+          test/auto_backup_test.dart
+          test/lyrics_output_offset_test.dart
+          test/mornye_landscape_player_test.dart
+          test/spoken_transcript_test.dart
+          test/backup_service_v2_test.dart
 
   build-android-arm64:
     name: Build Mornye PT-BR Android ARM64
     needs: validate
+    if: github.ref == 'refs/heads/themes-pt-br'
     runs-on: ubuntu-latest
     timeout-minutes: 180
     env:
@@ -185,6 +229,10 @@ jobs:
             printf 'Version: %s\nVariant: %s\nArchitecture: arm64-v8a\nSigning: %s\nCommit: %s\n' \
               "$version" "$variant" "$signing" "$GITHUB_SHA" > BUILD-INFO.txt
           )
+          build="$(sed -n 's/^version: .*+//p' pubspec.yaml | head -1)"
+          code="$("$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$output" | sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p")"
+          test "$code" -eq "$((2000 + build))"
+          printf 'Build: %s\nAndroid versionCode: %s\n' "$build" "$code" >> dist/pt-br/BUILD-INFO.txt
           echo "artifact=$name" >> "$GITHUB_OUTPUT"
           printf '### Mornye PT-BR Android\n\n- Version: %s\n- Variant: %s\n- Signing: %s\n- APK: %s.apk\n' \
             "$version" "$variant" "$signing" "$name" >> "$GITHUB_STEP_SUMMARY"
@@ -197,3 +245,34 @@ jobs:
           if-no-files-found: error
           retention-days: 30
           path: dist/pt-br/
+
+  publish-pt-br:
+    name: Publicar versão aprovada do fork
+    needs: build-android-arm64
+    if: github.event_name == 'push' && github.ref == 'refs/heads/themes-pt-br' && startsWith(github.event.head_commit.message, '[release-pt-br]')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: Mornye-*-PT-BR-Temas-*-arm64
+          merge-multiple: true
+          path: dist
+      - name: Publicar somente o APK validado desta execução
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          grep -Fx "Commit: $GITHUB_SHA" BUILD-INFO.txt
+          version="$(sed -n 's/^Version: //p' BUILD-INFO.txt)"
+          build="$(sed -n 's/^Build: //p' BUILD-INFO.txt)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$build" =~ ^[0-9]+$ ]]
+          tag="v$version-ptbr.$build"
+          gh release create "$tag" ./*.apk SHA256SUMS.txt BUILD-INFO.txt \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Mornye PT-BR $version · Android ARM64 · build $build" \
+            --notes "Fork não oficial para Android ARM64. Temas Spotify, TIDAL e Deezer, identidade, perfis de áudio e sincronização opcional de playlists. Código e licença LGPL-3.0 disponíveis neste repositório. Instale sobre a versão anterior do fork para preservar os dados."

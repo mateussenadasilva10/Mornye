@@ -1143,11 +1143,18 @@ void main() {
       expect(find.byType(SpotifyHome), findsOneWidget);
       await tap(find.byKey(const ValueKey('spotify-nav-Buscar')));
       expect(find.byType(SpotifyBrowse), findsOneWidget);
+      final strings = AppLocalizations.of(
+        tester.element(find.byType(SpotifyBrowse)),
+      );
+      await tap(find.byKey(const ValueKey('scope-library')));
+      expect(find.byType(SpotifyBrowse), findsNothing);
+      await tap(find.byKey(const ValueKey('scope-online')));
+      expect(find.byType(SpotifyBrowse), findsOneWidget);
       await tap(find.byKey(const ValueKey('spotify-nav-Sua Biblioteca')));
       expect(find.byType(SpotifyLibrary), findsOneWidget);
-      await tap(find.text('Artistas'));
+      await tap(find.text(strings.searchArtists));
       expect(find.text('Músicas curtidas'), findsNothing);
-      await tap(find.text('Artistas'));
+      await tap(find.text(strings.searchArtists));
       expect(find.text('Músicas curtidas'), findsOneWidget);
       await tap(find.byTooltip('Buscar na coleção'));
       await tester.enterText(find.byType(TextField).first, 'xyz');

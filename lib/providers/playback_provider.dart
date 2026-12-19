@@ -261,6 +261,7 @@ class PlaybackController extends Notifier<PlaybackState> {
   /// if the batch lookup misses that track.
   Future<void> playTrackList(
     List<Track> tracks, {
+    String? collectionOrigin,
     int startIndex = 0,
     String? startPath,
   }) async {
@@ -304,7 +305,13 @@ class PlaybackController extends Notifier<PlaybackState> {
         // Keep the playlist's original order so Previous can reach earlier
         // tracks and reaching its end still respects the player's repeat mode.
         if (index >= safeStart) initialIndex ??= queue.length;
-        queue.add(playableFromTrack(track, resolvedPath));
+        queue.add(
+          playableFromTrack(
+            track,
+            resolvedPath,
+            collectionOrigin: collectionOrigin,
+          ),
+        );
       }
 
       if (queue.isNotEmpty) {

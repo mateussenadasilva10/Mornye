@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:mornye/providers/identity_provider.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/theme_provider.dart';
 import 'dart:convert';
@@ -23,7 +24,13 @@ import 'package:mornye/services/learning_backup.dart';
 typedef BackupProviderReader = T Function<T>(ProviderListenable<T> provider);
 
 /// Keep device-specific fonts, colors and accessibility settings local.
-Map<String, dynamic> exportSettingsBackup(BackupProviderReader read) => {
+Map<String, dynamic> exportSettingsBackup(
+  BackupProviderReader read, {
+  bool identity = false,
+  bool photo = false,
+}) => {
+  if (identity)
+    AppIdentity.key: read(identityProvider).forBackup(photoIncluded: photo),
   ...read(settingsProvider).toJson(),
   kThemeStyleKey: read(themeProvider).style.name,
 };
@@ -33,6 +40,7 @@ Future<void> restoreSettingsBackup(
   Map<String, dynamic> settings,
 ) async {
   final appSettings = Map<String, dynamic>.of(settings);
+  appSettings.remove(AppIdentity.key);
   final style = AppThemeStyle.tryParse(appSettings.remove(kThemeStyleKey));
   final themes = read(themeProvider.notifier);
   if (appSettings.isNotEmpty) {
@@ -101,6 +109,8 @@ class BackupSelection {
     this.secrets = false,
     this.listening = true,
     this.learning = true,
+    this.identity = false,
+    this.photo = false,
   });
 
   /// Settings and the profile.
@@ -113,6 +123,8 @@ class BackupSelection {
   final bool secrets;
   final bool listening;
   final bool learning;
+  final bool identity;
+  final bool photo;
 }
 
 /// Writes a backup of [selection] to [outputDirectory] (the app's backups
@@ -122,7 +134,13 @@ Future<File> writeAppBackup(
   BackupSelection selection, {
   Directory? outputDirectory,
 }) async {
-  final settings = selection.settings ? exportSettingsBackup(read) : null;
+  final settings = selection.settings
+      ? exportSettingsBackup(
+          read,
+          identity: selection.identity,
+          photo: selection.photo,
+        )
+      : null;
   String? collectionsJson;
   var covers = <String, Map<String, String>>{};
   if (selection.collections) {

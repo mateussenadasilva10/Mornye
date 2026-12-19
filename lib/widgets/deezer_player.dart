@@ -1,3 +1,5 @@
+import 'package:mornye/controllers/player_metadata_controller.dart';
+import 'package:mornye/widgets/music_source_header.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -169,8 +171,12 @@ class DeezerPlayer extends ConsumerWidget {
     required this.onLyrics,
     required this.onPlaylist,
     required this.onArtist,
+    required this.metadata,
+    required this.onAlbum,
     required this.onAudioInfo,
   });
+  final PlayerMetadataController metadata;
+  final VoidCallback onAlbum;
   final MediaItem item;
   final PlaybackSeekPreview seekPreview;
   final VoidCallback onAudioInfo;
@@ -190,10 +196,6 @@ class DeezerPlayer extends ConsumerWidget {
       builder: (context, source) {
         final (:fill, :ink) = deezerColors(source);
         final light = ink == Colors.black;
-        final caption = item.album?.trim();
-        final label = caption == null || caption.isEmpty
-            ? context.l10n.nowPlayingTitle
-            : 'Álbum';
         Widget button(
           IconData icon,
           String tooltip,
@@ -275,30 +277,10 @@ class DeezerPlayer extends ConsumerWidget {
                                     size: 32,
                                   ),
                                   Expanded(
-                                    child: Column(
-                                      children: [
-                                        Text(
-                                          label,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: ink,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                        if (caption != null &&
-                                            caption.isNotEmpty)
-                                          Text(
-                                            caption,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              color: ink,
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                      ],
+                                    child: MusicSourceHeader(
+                                      item: item,
+                                      ink: ink,
+                                      openAlbum: onAlbum,
                                     ),
                                   ),
                                   button(
@@ -413,6 +395,11 @@ class DeezerPlayer extends ConsumerWidget {
                                   ],
                                 ),
                               ),
+                            ),
+                            MusicQualityLine(
+                              metadata: metadata,
+                              ink: ink,
+                              onTap: onAudioInfo,
                             ),
                             _Timeline(item, ink, seekPreview),
                             SizedBox(height: gap * .4),

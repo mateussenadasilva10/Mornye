@@ -614,9 +614,22 @@ class MusicPlayerRuntime {
     configure(_requested ?? _settings);
   }
 
+  bool? _outputNormalization;
+  void setOutputNormalization(bool? value) {
+    if (_outputNormalization == value) return;
+    _outputNormalization = value;
+    if (_requested != null) configure(_requested!);
+  }
+
   void configure(AppSettings requested) {
     _requested = requested;
-    final settings = _override?.call(requested) ?? requested;
+    final routed = _outputNormalization == null
+        ? requested
+        : requested.copyWith(
+            playbackNormalization: _outputNormalization,
+            playbackNormalizationBoost: false,
+          );
+    final settings = _override?.call(routed) ?? routed;
     final previous = _settings;
     _settings = settings;
     _configureExclusiveOutput(settings);

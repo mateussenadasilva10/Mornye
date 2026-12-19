@@ -12,6 +12,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/providers/equalizer_provider.dart';
+import 'package:mornye/providers/lyrics_output_offset_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/playback_equalizer.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -549,6 +550,10 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
     // The desktop form's group lines already part the groups.
     final groupGap = MornyeSettingsForm.of(context) ? 0.0 : 28.0;
     void update(EqualizerSettings next) => notifier.update(next);
+    final output = ref.watch(lyricsOutputProvider);
+    final normalization = ref.watch(
+      equalizerProvider.select((s) => s.normalization),
+    );
     void setEnabled(bool v) =>
         update(ref.read(equalizerProvider).settings.copyWith(enabled: v));
     Widget section(Widget child) => SliverToBoxAdapter(child: child);
@@ -571,6 +576,33 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
       body: CustomScrollView(
         slivers: [
           AppSliverHeader.page(title: l10n.equalizerTitle),
+          if (output != null)
+            section(
+              SettingsGroup(
+                children: [
+                  SettingsSwitchItem(
+                    title: l10n.outputEq(
+                      output.name.isEmpty ? output.type : output.name,
+                    ),
+                    subtitle: l10n.outputEqHint,
+                    value: normalization != null,
+                    onChanged: (v) => notifier.setOutputProfile(
+                      output.key,
+                      v
+                          ? ref.read(settingsProvider).playbackNormalization
+                          : null,
+                    ),
+                  ),
+                  if (normalization != null)
+                    SettingsSwitchItem(
+                      title: l10n.outputNormalize,
+                      value: normalization,
+                      onChanged: (v) =>
+                          notifier.setOutputProfile(output.key, v),
+                    ),
+                ],
+              ),
+            ),
           if (mornye) ...[
             // iOS order: the master switch, its footnote, then the response.
             section(

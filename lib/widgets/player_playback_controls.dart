@@ -355,7 +355,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
           // The reference app sets previous and next 87 pt either side of
           // play, whatever the timeline's width, with the modes' glyphs
           // 5 pt inside its ends.
-          if (music != null && kind.isSong)
+          if (music != null && (kind.isSong || spoken))
             LayoutBuilder(
               builder: (context, constraints) {
                 final diameter = compact || constraints.maxWidth < 320
@@ -380,6 +380,16 @@ class PlayerPlaybackControls extends ConsumerWidget {
                       icon: const AppIcon(Icons.skip_previous),
                       onPressed: controller.previous,
                     ),
+                    if (skip != null)
+                      IconButton(
+                        tooltip: l10n.playerSkipBack(skip.back),
+                        color: Colors.white,
+                        onPressed: controller.skipBack,
+                        icon: SkipSecondsIcon(
+                          seconds: skip.back,
+                          forward: false,
+                        ),
+                      ),
                     SizedBox.square(
                       dimension: diameter,
                       child: AppIconButton(
@@ -415,6 +425,16 @@ class PlayerPlaybackControls extends ConsumerWidget {
                             : () => controller.togglePlayPause(isPlaying),
                       ),
                     ),
+                    if (skip != null)
+                      IconButton(
+                        tooltip: l10n.playerSkipForward(skip.forward),
+                        color: Colors.white,
+                        onPressed: controller.skipForward,
+                        icon: SkipSecondsIcon(
+                          seconds: skip.forward,
+                          forward: true,
+                        ),
+                      ),
                     AppIconButton(
                       tooltip: nextTooltip,
                       iconSize: music.tidal ? 38 : 34,
@@ -435,7 +455,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         child: row,
                       )
                     : row;
-                final minimum = diameter + (showModes ? 208 : 104);
+                final minimum = diameter + (showModes || spoken ? 208 : 104);
                 return constraints.maxWidth >= minimum
                     ? paddedRow
                     : FittedBox(

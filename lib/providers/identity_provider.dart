@@ -71,9 +71,23 @@ class AppIdentity {
     if (photo != null) 'photo': base64Encode(photo!),
   });
 
+  String forBackup({bool photoIncluded = false}) => AppIdentity(
+    name: name,
+    text: name == IdentityChoice.custom ? text : '',
+    icon: icon == IdentityChoice.custom && !photoIncluded
+        ? IdentityChoice.original
+        : icon,
+    photo: photoIncluded && icon == IdentityChoice.custom ? photo : null,
+  ).encode();
+
   static AppIdentity load(SharedPreferences prefs) {
     final value = prefs.get(key);
-    if (value is! String) return const AppIdentity();
+    return decode(value) ?? const AppIdentity();
+  }
+
+  // Backup input is optional. Malformed entries must never reset the launcher.
+  static AppIdentity? decode(Object? value, {bool backup = false}) {
+    if (value is! String || value.length > 710000) return null;
     try {
       final data = jsonDecode(value) as Map<String, dynamic>;
       IdentityChoice read(String field) => IdentityChoice.values.firstWhere(
@@ -81,6 +95,38 @@ class AppIdentity {
         orElse: () => IdentityChoice.original,
       );
       final photo = data['photo'] as String?;
+      if (backup) {
+        for (final field in ['name', 'icon']) {
+          if (read(field).name != data[field]) return null;
+        }
+        final label = data['text'] as String? ?? '';
+        if (read('name') == IdentityChoice.custom &&
+            (label.trim().isEmpty ||
+                label.runes.length > 140 ||
+                RegExp(r'[\x00-\x1f]').hasMatch(label))) {
+          return null;
+        }
+        if (read('icon') == IdentityChoice.custom) {
+          if (photo == null || photo.length > 700000) return null;
+          final bytes = base64Decode(photo);
+          if (bytes.length < 33 ||
+              bytes.length > 524288 ||
+              !listEquals(bytes.sublist(0, 8), [
+                137,
+                80,
+                78,
+                71,
+                13,
+                10,
+                26,
+                10,
+              ]) ||
+              ByteData.sublistView(bytes).getUint32(16) != 256 ||
+              ByteData.sublistView(bytes).getUint32(20) != 256) {
+            return null;
+          }
+        }
+      }
       return AppIdentity(
         name: read('name'),
         icon: read('icon'),
@@ -90,7 +136,7 @@ class AppIdentity {
             : base64Decode(photo),
       );
     } on Object {
-      return const AppIdentity();
+      return null;
     }
   }
 }
@@ -122,11 +168,33 @@ class IdentityController extends Notifier<AppIdentity> {
     return saved;
   }
 
-  Future<bool> sync({bool pin = false}) async {
-    if (defaultTargetPlatform != TargetPlatform.android) return !pin;
+  Future<bool?> matchesLauncher() async {
     try {
       return await channel.invokeMethod<bool>(
-            pin ? 'pin' : 'apply',
+        'matches',
+        state.arguments(ref.read(themeProvider).style)
+          ..remove('image')
+          ..remove('label'),
+      );
+    } on PlatformException {
+      return null;
+    } on MissingPluginException {
+      return null;
+    }
+  }
+
+  Future<bool> retryLauncher({required bool shortcut}) =>
+      _apply(shortcut ? 'shortcut' : 'entry');
+
+  Future<bool> sync({bool pin = false}) => _apply(pin ? 'pin' : 'apply');
+
+  Future<bool> _apply(String method) async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return method == 'apply';
+    }
+    try {
+      return await channel.invokeMethod<bool>(
+            method,
             state.arguments(ref.read(themeProvider).style),
           ) ??
           false;

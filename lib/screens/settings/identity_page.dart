@@ -71,6 +71,25 @@ class _IdentityPageState extends ConsumerState<IdentityPage> {
   late TextEditingController controller;
   Uint8List? photo;
   bool busy = false;
+  bool checked = false;
+  bool? entryMatches;
+  bool? shortcutResult;
+
+  Future<void> verify({bool? retryShortcut}) async {
+    setState(() => busy = true);
+    final notifier = ref.read(identityProvider.notifier);
+    try {
+      if (retryShortcut != null) {
+        final ok = await notifier.retryLauncher(shortcut: retryShortcut);
+        if (!mounted) return;
+        if (retryShortcut) shortcutResult = ok;
+      }
+      entryMatches = await notifier.matchesLauncher();
+      checked = true;
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
 
   @override
   void initState() {
@@ -146,6 +165,12 @@ class _IdentityPageState extends ConsumerState<IdentityPage> {
         controller.clear();
         photo = null;
       }
+      entryMatches = await ref
+          .read(identityProvider.notifier)
+          .matchesLauncher();
+      if (!mounted) return;
+      checked = true;
+      shortcutResult = pin || (!ok && entryMatches == true) ? ok : null;
       notify(
         !ok
             ? l.identityFailed
@@ -241,6 +266,38 @@ class _IdentityPageState extends ConsumerState<IdentityPage> {
                   Text(l.identityHint, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 10),
                   Text(l.identityHyper, style: theme.textTheme.bodySmall),
+                  TextButton.icon(
+                    icon: const Icon(Icons.fact_check_outlined),
+                    label: Text(l.launcherCheck),
+                    onPressed: busy ? null : () => verify(),
+                  ),
+                  if (checked) ...[
+                    Text(switch (entryMatches) {
+                      true => l.launcherMatched,
+                      false => l.launcherMismatch,
+                      null => l.launcherUnknown,
+                    }),
+                    if (entryMatches == false)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => verify(retryShortcut: false),
+                        child: Text(l.launcherRetryEntry),
+                      ),
+                    if (shortcutResult != null)
+                      Text(
+                        shortcutResult!
+                            ? l.identityRequested
+                            : l.launcherPinFailed,
+                      ),
+                    if (shortcutResult == false && entryMatches == true)
+                      TextButton(
+                        onPressed: busy
+                            ? null
+                            : () => verify(retryShortcut: true),
+                        child: Text(l.launcherRetryPin),
+                      ),
+                  ],
                   const SizedBox(height: 20),
                   FilledButton(
                     onPressed: busy ? null : () => save(),

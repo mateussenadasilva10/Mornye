@@ -125,6 +125,7 @@ class _RecordingPlayback extends _Playback {
   @override
   Future<void> playTrackList(
     List<Track> tracks, {
+    String? collectionOrigin,
     int startIndex = 0,
     String? startPath,
   }) async => started.add(startIndex);

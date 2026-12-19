@@ -1,6 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:mornye/providers/lyrics_output_offset_provider.dart';
+import 'package:mornye/services/music_player_runtime.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/models/equalizer_filter_text.dart';
@@ -12,10 +15,12 @@ class EqualizerState {
     this.settings = const EqualizerSettings(),
     this.presets = const [],
     this.error,
+    this.normalization,
   });
   final EqualizerSettings settings;
   final List<EqualizerPreset> presets;
   final String? error;
+  final bool? normalization;
 }
 
 /// Saving or importing a preset while [EqualizerController.maxPresets] other
@@ -33,6 +38,9 @@ class EqualizerController extends Notifier<EqualizerState> {
 
   /// The most custom presets kept, as [savePreset] enforces.
   static const maxPresets = 100;
+  final _profiles = <String, ({EqualizerSettings eq, bool normalize})>{};
+  EqualizerSettings _shared = const EqualizerSettings();
+  String? _output;
   int _revision = 0;
   bool _disposed = false;
   EqualizerState? _pending;
@@ -47,6 +55,12 @@ class EqualizerController extends Notifier<EqualizerState> {
       _disposed = true;
       _saveTimer?.cancel();
       if (!_saving && _pending != null) unawaited(_save());
+    });
+    _output = ref.read(lyricsOutputProvider)?.key;
+    ref.listen(lyricsOutputProvider, (_, next) {
+      if (_output == next?.key) return;
+      _output = next?.key;
+      _activate(state.presets);
     });
     _loading = _load();
     return const EqualizerState();
@@ -70,7 +84,29 @@ class EqualizerController extends Notifier<EqualizerState> {
           )
           .toList(growable: false);
       if (revision == _revision) {
-        state = EqualizerState(settings: settings, presets: presets);
+        _shared = settings;
+        final profiles = data['outputs'];
+        if (profiles is Map) {
+          for (final entry in profiles.entries.take(50)) {
+            final value = entry.value;
+            if (value is! Map ||
+                value['eq'] is! Map ||
+                value['normalize'] is! bool) {
+              continue;
+            }
+            try {
+              _profiles[entry.key as String] = (
+                eq: EqualizerSettings.fromJson(
+                  Map<String, dynamic>.from(value['eq'] as Map),
+                ),
+                normalize: value['normalize'] as bool,
+              );
+            } on Object {
+              continue;
+            }
+          }
+        }
+        _activate(presets);
       } else {
         final merged = {
           for (final preset in presets) preset.name: preset,
@@ -200,9 +236,42 @@ class EqualizerController extends Notifier<EqualizerState> {
     ]);
   }
 
+  void _activate(List<EqualizerPreset> presets) {
+    final profile = _profiles[_output];
+    state = EqualizerState(
+      settings: profile?.eq ?? _shared,
+      presets: presets,
+      normalization: profile?.normalize,
+    );
+    playbackEqualizer.value = state.settings;
+    musicPlayerRuntime.setOutputNormalization(profile?.normalize);
+  }
+
+  Future<void> setOutputProfile(String key, bool? normalize) async {
+    await _loading;
+    if (_disposed || _output != key) return;
+    if (normalize == null) {
+      _profiles.remove(key);
+    } else {
+      if (!_profiles.containsKey(key) && _profiles.length >= 50) {
+        _profiles.remove(_profiles.keys.first);
+      }
+      _profiles[key] = (eq: state.settings, normalize: normalize);
+    }
+    _activate(state.presets);
+    _commit(state.settings, state.presets);
+  }
+
   void _commit(EqualizerSettings settings, List<EqualizerPreset> presets) {
+    final profile = _profiles[_output];
+    if (profile == null) {
+      _shared = settings;
+    } else {
+      _profiles[_output!] = (eq: settings, normalize: profile.normalize);
+    }
     _revision++;
     state = EqualizerState(
+      normalization: profile?.normalize,
       settings: settings,
       presets: identical(presets, state.presets)
           ? presets
@@ -242,7 +311,11 @@ class EqualizerController extends Notifier<EqualizerState> {
   }
 
   String _serialize(EqualizerState snapshot) => jsonEncode({
-    'settings': snapshot.settings.toJson(),
+    'settings': _shared.toJson(),
+    'outputs': {
+      for (final e in _profiles.entries)
+        e.key: {'eq': e.value.eq.toJson(), 'normalize': e.value.normalize},
+    },
     'presets': snapshot.presets.map((v) => v.toJson()).toList(),
   });
 }

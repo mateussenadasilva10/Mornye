@@ -1,4 +1,37 @@
 {
+  "backupLauncher": "Include the app name and icon. The gallery photo requires separate permission.",
+  "restoreLauncher": "Apply the name “{name}” and icon “{icon}” from this backup? Cancel to keep your current identity.",
+  "@restoreLauncher": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "icon": {
+        "type": "String"
+      }
+    }
+  },
+  "outputEq": "Separate equalizer for {output}",
+  "@outputEq": {
+    "placeholders": {
+      "output": {
+        "type": "String"
+      }
+    }
+  },
+  "outputEqHint": "Save changes for this output only. Turn off to restore the shared curve.",
+  "outputNormalize": "Normalize on this output",
+  "launcherPinFailed": "The shortcut could not be updated.",
+  "launcherRetryPin": "Retry shortcut",
+  "launcherRetryEntry": "Retry Android entry",
+  "launcherCheck": "Check drawer entry",
+  "launcherMismatch": "Saved choice differs from Android. Tap Apply to try again.",
+  "launcherMatched": "Android confirmed the saved entry. The launcher controls its appearance.",
+  "launcherUnknown": "Could not read the Android launcher entry.",
+  "queueFromPlaylist": "Playing from playlist",
+  "queueFromAlbum": "Playing from album",
+  "queueFromLibrary": "Playing from your library",
+  "searchCollection": "Tracks, albums and lyrics",
   "identityTitle": "App identity",
   "identityName": "App name",
   "identityIcon": "App icon",

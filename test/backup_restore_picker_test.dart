@@ -170,67 +170,64 @@ class _Audiobooks extends AudiobooksNotifier {
 }
 
 void main() {
-  testWidgets(
-    'settings-only preset and empty selection update export controls',
-    (tester) async {
-      await tester.pumpWidget(
-        const ProviderScope(
-          child: MaterialApp(
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: BackupRestorePage(),
-          ),
+  testWidgets('settings-only preset and empty selection update export controls', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BackupRestorePage(),
         ),
-      );
-      await tester.tap(find.text('Settings only'));
-      await tester.pumpAndSettle();
-      final switches = tester
-          .widgetList<SettingsSwitchItem>(find.byType(SettingsSwitchItem))
-          .toList();
-      // Settings, history, collections, listening, learning, extensions,
-      // secrets.
-      expect(switches.map((item) => item.value), [
-        true,
-        false,
-        false,
-        false,
-        false,
-        false,
-        false,
-      ]);
-      expect(switches.last.onChanged, isNull);
-      // The greyed credentials switch names the switch it depends on.
-      expect(
-        switches.last.subtitle,
-        endsWith('\n\nUsed only while Extensions and their settings is on.'),
-      );
-      switches.first.onChanged!(false);
-      await tester.pumpAndSettle();
-      final export = tester
-          .widgetList<SettingsItem>(find.byType(SettingsItem))
-          .firstWhere((item) => item.icon == Icons.ios_share);
-      expect(export.onTap, isNull);
-      expect(
-        export.subtitle,
-        'Select at least one category to create a backup.',
-      );
-      // Greyed like every other row that cannot be used.
-      expect(
-        tester
-            .widget<Opacity>(
-              find
-                  .ancestor(
-                    of: find.byKey(const ValueKey('backup-create')),
-                    matching: find.byType(Opacity),
-                  )
-                  .first,
-            )
-            .opacity,
-        0.5,
-      );
-      expect(tester.takeException(), isNull);
-    },
-  );
+      ),
+    );
+    await tester.tap(find.text('Settings only'));
+    await tester.pumpAndSettle();
+    final switches = tester
+        .widgetList<SettingsSwitchItem>(find.byType(SettingsSwitchItem))
+        .toList();
+    // Settings, identity, history, collections, listening, learning, extensions,
+    // secrets.
+    expect(switches.map((item) => item.value), [
+      true,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(switches.last.onChanged, isNull);
+    // The greyed credentials switch names the switch it depends on.
+    expect(
+      switches.last.subtitle,
+      endsWith('\n\nUsed only while Extensions and their settings is on.'),
+    );
+    switches.first.onChanged!(false);
+    await tester.pumpAndSettle();
+    final export = tester
+        .widgetList<SettingsItem>(find.byType(SettingsItem))
+        .firstWhere((item) => item.icon == Icons.ios_share);
+    expect(export.onTap, isNull);
+    expect(export.subtitle, 'Select at least one category to create a backup.');
+    // Greyed like every other row that cannot be used.
+    expect(
+      tester
+          .widget<Opacity>(
+            find
+                .ancestor(
+                  of: find.byKey(const ValueKey('backup-create')),
+                  matching: find.byType(Opacity),
+                )
+                .first,
+          )
+          .opacity,
+      0.5,
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('restore does not exclude backups with an unknown MIME type', (
     tester,
@@ -250,6 +247,9 @@ void main() {
     );
     final restore = find.text('Choose backup file');
     await tester.scrollUntilVisible(restore, 300);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
     await tester.tap(restore);
     await tester.pumpAndSettle();
     expect(picker.opened, isTrue);
@@ -281,6 +281,9 @@ void main() {
     );
     final restore = find.text('Choose backup file');
     await tester.scrollUntilVisible(restore, 300);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
     await tester.tap(restore);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Restore'));
@@ -333,6 +336,9 @@ void main() {
       expect(find.text('Podcasts, audiobooks and live radio'), findsOneWidget);
       final restore = find.text('Choose backup file');
       await tester.scrollUntilVisible(restore, 300);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(restore);
+      await tester.pumpAndSettle();
       await tester.tap(restore);
       await tester.pumpAndSettle();
       expect(find.text('2 followed shows'), findsOneWidget);
@@ -365,6 +371,9 @@ void main() {
     );
     final restore = find.text('Choose backup file');
     await tester.scrollUntilVisible(restore, 300);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
     await tester.tap(restore);
     await tester.pumpAndSettle();
     expect(find.text('This backup has nothing to restore.'), findsOneWidget);
@@ -394,6 +403,9 @@ void main() {
     );
     final restore = find.text('Choose backup file');
     await tester.scrollUntilVisible(restore, 300);
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
     await tester.tap(restore);
     await tester.pump();
     await tester.pump();
@@ -441,6 +453,9 @@ void main() {
       Future<void> openSheet() async {
         final restore = find.text('Choose backup file');
         await tester.scrollUntilVisible(restore, 300);
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(restore);
+        await tester.pumpAndSettle();
         await tester.tap(restore);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Restore'));

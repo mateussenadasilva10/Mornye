@@ -1,3 +1,4 @@
+import 'package:unorm_dart/unorm_dart.dart' as unicode;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
@@ -588,24 +589,31 @@ class SpotifyLibrary extends ConsumerStatefulWidget {
   ConsumerState<SpotifyLibrary> createState() => _SpotifyLibraryState();
 }
 
+enum _Filter { playlists, artists }
+
+String spotifySearchKey(String text) => unicode
+    .nfd(text.trim().toLowerCase())
+    .replaceAll(RegExp(r'[\u0300-\u036f]'), '');
+
 class _SpotifyLibraryState extends ConsumerState<SpotifyLibrary> {
-  String? filter;
+  _Filter? filter;
   String? query;
   @override
   Widget build(BuildContext context) {
     final collections = ref.watch(libraryCollectionsProvider);
+    final needle = spotifySearchKey(query ?? '');
     bool matches(String text) =>
-        text.toLowerCase().contains(query?.trim().toLowerCase() ?? '');
+        needle.isEmpty || spotifySearchKey(text).contains(needle);
     final playlists = collections.playlists
         .where((p) => matches(p.name))
         .toList();
     final artists = collections.favoriteArtists
         .where((a) => matches(a.name))
         .toList();
-    final liked = filter != 'Artistas' && matches('Músicas curtidas');
+    final liked = filter != _Filter.artists && matches('Músicas curtidas');
     final count =
-        (filter == 'Artistas' ? 0 : playlists.length) +
-        (filter == 'Playlists' ? 0 : artists.length) +
+        (filter == _Filter.artists ? 0 : playlists.length) +
+        (filter == _Filter.playlists ? 0 : artists.length) +
         (liked ? 1 : 0);
     Widget row(Widget image, String name, String subtitle, VoidCallback tap) =>
         InkWell(
@@ -645,7 +653,7 @@ class _SpotifyLibraryState extends ConsumerState<SpotifyLibrary> {
           ),
         );
     Widget tile(int index) {
-      if (filter != 'Artistas') {
+      if (filter != _Filter.artists) {
         if (index < playlists.length) {
           final p = playlists[index];
           final images = p.tracks
@@ -774,9 +782,11 @@ class _SpotifyLibraryState extends ConsumerState<SpotifyLibrary> {
                   padding: const EdgeInsets.only(left: 10, bottom: 5),
                   child: Row(
                     children: [
-                      for (final name in ['Playlists', 'Artistas'])
+                      for (final name in _Filter.values)
                         _Pill(
-                          name,
+                          name == _Filter.playlists
+                              ? context.l10n.searchPlaylists
+                              : context.l10n.searchArtists,
                           filter == name,
                           () => setState(
                             () => filter = filter == name ? null : name,
@@ -848,9 +858,13 @@ class SpotifyHome extends ConsumerWidget {
         return;
       }
       try {
-        await ref.read(playbackProvider.notifier).playTrackList([
-          for (final song in songs) song.track,
-        ], startIndex: i);
+        await ref
+            .read(playbackProvider.notifier)
+            .playTrackList(
+              [for (final song in songs) song.track],
+              collectionOrigin: "loved",
+              startIndex: i,
+            );
       } catch (e) {
         if (context.mounted) showCannotOpenFileSnackBar(context, e);
       }

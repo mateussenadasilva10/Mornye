@@ -1,0 +1,26 @@
+<resources>
+    <string name="player_widget_app">Aplicativo</string>
+    <string name="player_widget_name">Player do Mornye</string>
+    <string name="player_widget_description">Sua música, capa e controles de reprodução. Redimensione ou edite para personalizar.</string>
+    <string name="player_widget_empty">Escolha músicas no aplicativo</string>
+    <string name="player_widget_play">Reproduzir</string>
+    <string name="player_widget_pause">Pausar</string>
+    <string name="player_widget_previous">Faixa anterior</string>
+    <string name="player_widget_next">Próxima faixa</string>
+    <string name="player_widget_artwork">Cores da capa</string>
+    <string name="player_widget_light">Claro</string>
+    <string name="player_widget_dark">Escuro</string>
+    <string name="player_widget_show_artist">Mostrar nome do artista</string>
+    <string name="player_widget_transparency">Transparência</string>
+    <string name="player_widget_save">Salvar widget</string>
+    <string name="player_widget_customize">Escolha a aparência do widget na tela inicial.</string>
+    <string name="player_widget_style">Estilo</string>
+    <string name="player_widget_shuffle_on">Ativar ordem aleatória</string>
+    <string name="player_widget_shuffle_off">Reproduzir em ordem</string>
+    <string name="player_widget_repeat_off">Desativar repetição</string>
+    <string name="player_widget_repeat_all">Repetir tudo</string>
+    <string name="player_widget_repeat_one">Repetir faixa</string>
+    <string name="player_widget_favorite">Adicionar às favoritas</string>
+    <string name="player_widget_unfavorite">Remover das favoritas</string>
+    <string name="player_widget_up_next">A seguir — %1$s</string>
+</resources>

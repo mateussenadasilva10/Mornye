@@ -386,6 +386,12 @@ void main() {
       ),
       findsOneWidget,
     );
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lyrics-output-other')),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Lyrics timing per output'), findsOneWidget);
     final car = find.byKey(ValueKey('lyrics-output-${_car.key}'));
     final speaker = find.byKey(ValueKey('lyrics-output-${_speaker.key}'));

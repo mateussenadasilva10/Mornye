@@ -893,9 +893,13 @@ class DeezerLibrary extends ConsumerWidget {
     final player = ref.watch(playerUiEnabledProvider);
     Future<void> play(int index) async {
       try {
-        await ref.read(playbackProvider.notifier).playTrackList([
-          for (final s in songs) s.track,
-        ], startIndex: index);
+        await ref
+            .read(playbackProvider.notifier)
+            .playTrackList(
+              [for (final s in songs) s.track],
+              collectionOrigin: "loved",
+              startIndex: index,
+            );
       } catch (e) {
         if (context.mounted) showCannotOpenFileSnackBar(context, e);
       }

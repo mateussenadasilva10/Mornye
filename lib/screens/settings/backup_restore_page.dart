@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'package:mornye/providers/identity_provider.dart';
+import 'package:mornye/providers/theme_provider.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -94,6 +97,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
   bool _isImporting = false;
   bool _includeSecrets = false;
   bool _includeSettings = true;
+  bool _identity = false;
+  bool _photo = false;
   bool _includeHistory = true;
   bool _includeCollections = true;
   bool _includeExtensions = true;
@@ -119,6 +124,8 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
         ref.read,
         BackupSelection(
           settings: _includeSettings,
+          identity: _identity,
+          photo: _identity && _photo,
           history: _includeHistory,
           collections: _includeCollections,
           extensions: _includeExtensions,
@@ -207,6 +214,34 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
       return;
     }
 
+    final identity = AppIdentity.decode(
+      bundle.settings?[AppIdentity.key],
+      backup: true,
+    );
+    var restoreIdentity = false;
+    if (identity != null) {
+      final style =
+          AppThemeStyle.tryParse(bundle.settings?[kThemeStyleKey]) ??
+          ref.read(themeProvider).style;
+      restoreIdentity = await showAppConfirmDialog(
+        context,
+        title: l10n.identityTitle,
+        confirmLabel: l10n.identityApply,
+        cancelIsDefault: true,
+        content: Text(
+          l10n.restoreLauncher(
+            identity.label(style),
+            identity.icon == IdentityChoice.custom
+                ? l10n.identityPhoto
+                : identity.icon.resolve(style).presetLabel,
+          ),
+        ),
+      );
+      if (!mounted) {
+        await bundle.cleanup();
+        return;
+      }
+    }
     setState(() => _isImporting = true);
     // A failure after this turns true leaves part of the backup applied.
     var replacedAny = false;
@@ -251,9 +286,14 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
             .restoreFromBackup(bundle.extensions);
       }
 
+      final launcherOk =
+          !restoreIdentity ||
+          identity == null ||
+          await ref.read(identityProvider.notifier).save(identity);
       final message = StringBuffer(l10n.backupRestored)
         ..write('\n')
         ..write(l10n.backupRestoreRestartHint);
+      if (!launcherOk) message.write('\n${l10n.identityFailed}');
       if (extResult != null && extResult.failed > 0) {
         message
           ..write('\n')
@@ -499,6 +539,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                           _includeListening = false;
                           _includeLearning = false;
                           _includeSecrets = false;
+                          _identity = _photo = false;
                         }),
                 ),
                 SettingsSwitchItem(
@@ -510,6 +551,30 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
                       ? null
                       : (value) => setState(() => _includeSettings = value),
                 ),
+                if (_includeSettings)
+                  SettingsSwitchItem(
+                    icon: Icons.badge_outlined,
+                    title: l10n.identityTitle,
+                    subtitle: l10n.backupLauncher,
+                    value: _identity,
+                    onChanged: _isBusy
+                        ? null
+                        : (v) => setState(() {
+                            _identity = v;
+                            _photo = false;
+                          }),
+                  ),
+                if (_includeSettings &&
+                    _identity &&
+                    ref.watch(identityProvider).icon == IdentityChoice.custom)
+                  SettingsSwitchItem(
+                    icon: Icons.photo_outlined,
+                    title: l10n.identityPhoto,
+                    value: _photo,
+                    onChanged: _isBusy
+                        ? null
+                        : (v) => setState(() => _photo = v),
+                  ),
                 SettingsSwitchItem(
                   icon: Icons.history,
                   title: l10n.backupSelectHistory,

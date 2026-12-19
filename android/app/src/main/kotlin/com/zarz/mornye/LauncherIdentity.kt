@@ -28,7 +28,7 @@ internal fun MainActivity.registerLauncherIdentity(messenger: BinaryMessenger) {
         Log.w("LauncherIdentity", "Could not migrate launcher icon", it)
     }
     MethodChannel(messenger, "mornye/identity").setMethodCallHandler { call, result ->
-        if (call.method != "apply" && call.method != "pin") {
+        if (call.method !in setOf("apply", "pin", "matches", "entry", "shortcut")) {
             result.notImplemented()
             return@setMethodCallHandler
         }
@@ -36,8 +36,23 @@ internal fun MainActivity.registerLauncherIdentity(messenger: BinaryMessenger) {
             val name = requireNotNull(call.argument<String>("name"))
             val icon = requireNotNull(call.argument<String>("icon"))
             require(name in icons && icon in icons)
-            val target = app.selectLauncher(name, icon)
-            val pin = call.method == "pin"
+            if (call.method == "matches") {
+                val expected = app.launcherAlias(name, icon)
+                val intent = Intent(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_LAUNCHER)
+                    .setPackage(app.packageName)
+                @Suppress("DEPRECATION")
+                val entries = app.packageManager.queryIntentActivities(intent, 0)
+                result.success(entries.singleOrNull()?.activityInfo?.name == expected.className)
+                return@setMethodCallHandler
+            }
+            val target = if (call.method == "shortcut") app.launcherAlias(name, icon)
+                else app.selectLauncher(name, icon)
+            if (call.method == "entry") {
+                result.success(true)
+                return@setMethodCallHandler
+            }
+            val pin = call.method == "pin" || call.method == "shortcut"
             if (Build.VERSION.SDK_INT < 26) {
                 result.success(!pin)
                 return@setMethodCallHandler

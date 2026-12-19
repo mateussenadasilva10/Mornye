@@ -19,6 +19,7 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_gesture_regions.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_track_swipe.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 
 /// Keep neutral artwork neutral and deepen saturated covers for the controls.
@@ -96,7 +97,13 @@ class _Play extends ConsumerWidget {
 }
 
 class DeezerMini extends ConsumerWidget {
-  const DeezerMini({super.key, required this.item, required this.onOpen});
+  const DeezerMini({
+    super.key,
+    required this.item,
+    required this.onOpen,
+    this.skipBack,
+  });
+  final int? skipBack;
   final MediaItem item;
   final VoidCallback onOpen;
   @override
@@ -145,12 +152,24 @@ class DeezerMini extends ConsumerWidget {
                     ),
                   ),
                 ),
-                _Heart(item, ink),
-                IconButton(
-                  tooltip: 'Próxima faixa',
-                  onPressed: ref.read(musicPlayerControllerProvider).next,
-                  icon: Icon(Icons.skip_next_rounded, size: 29, color: ink),
-                ),
+                if (skipBack case final seconds?)
+                  IconButton(
+                    tooltip: context.l10n.playerSkipBack(seconds),
+                    onPressed: ref.read(musicPlayerControllerProvider).skipBack,
+                    icon: SkipSecondsIcon(
+                      seconds: seconds,
+                      forward: false,
+                      color: ink,
+                    ),
+                  )
+                else ...[
+                  _Heart(item, ink),
+                  IconButton(
+                    tooltip: 'Próxima faixa',
+                    onPressed: ref.read(musicPlayerControllerProvider).next,
+                    icon: Icon(Icons.skip_next_rounded, size: 29, color: ink),
+                  ),
+                ],
               ],
             ),
           ),

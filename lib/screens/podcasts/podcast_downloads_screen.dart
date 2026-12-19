@@ -14,7 +14,7 @@ import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_download_row.dart';
 import 'package:mornye/widgets/desktop/desktop_media_row.dart';
@@ -101,7 +101,7 @@ class PodcastDownloadsScreen extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          AppSliverHeader.page(title: l10n.podcastDownloads),
+          SpokenLibraryHeader(title: l10n.podcastDownloads),
           if (total != null && total > 0)
             SliverToBoxAdapter(
               child: Padding(

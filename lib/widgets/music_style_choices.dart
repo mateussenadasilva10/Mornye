@@ -1,120 +1,100 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/music_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/settings_group.dart';
 
-/// A visual choice, separate from the two original adaptive settings rows.
-class MusicStyleChoices extends StatelessWidget {
-  const MusicStyleChoices({
+/// Uses the same size and foreground as the other style rows.
+class MusicStyleMark extends StatelessWidget {
+  const MusicStyleMark({
     super.key,
-    required this.selected,
-    required this.onSelect,
+    required this.style,
+    required this.color,
+    required this.size,
   });
-  final AppThemeStyle selected;
-  final ValueChanged<AppThemeStyle> onSelect;
+  final AppThemeStyle style;
+  final Color color;
+  final double size;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        children: [
-          for (final style in AppThemeStyle.values)
-            if (style.musicTheme case final music?)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: SettingsSearchTarget(
-                    label: style.label,
-                    child: Semantics(
-                      button: true,
-                      selected: selected == style,
-                      label:
-                          '${style.label}, ${context.l10n.appearanceThemeDark}',
-                      excludeSemantics: true,
-                      onTap: () => onSelect(style),
-                      child: Material(
-                        color: music.surface,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          side: BorderSide(
-                            color: selected == style
-                                ? music.selected
-                                : Colors.white24,
-                            width: selected == style ? 2 : .5,
-                          ),
-                          borderRadius: BorderRadius.circular(music.cardRadius),
-                        ),
-                        child: InkWell(
-                          onTap: () => onSelect(style),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              AspectRatio(
-                                aspectRatio: 1.14,
-                                child: Stack(
-                                  fit: StackFit.expand,
-                                  children: [
-                                    CustomPaint(
-                                      painter: MusicCoverPreview(music),
-                                    ),
-                                    if (style == selected)
-                                      PositionedDirectional(
-                                        top: 7,
-                                        end: 7,
-                                        child: DecoratedBox(
-                                          decoration: const BoxDecoration(
-                                            color: Colors.black,
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: AppIcon(
-                                            Icons.check_circle,
-                                            color: music.selected,
-                                            size: 23,
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 11,
-                                  horizontal: 6,
-                                ),
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    style.label,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      letterSpacing: music.tidal ? 1.6 : 0,
-                                      color: selected == style
-                                          ? music.selected
-                                          : Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => CustomPaint(
+    size: Size.square(size),
+    painter: _StyleMarkPainter(style, color),
+  );
 }
 
-/// Original sample art for the selector. No track or audio attributes are invented.
+class _StyleMarkPainter extends CustomPainter {
+  const _StyleMarkPainter(this.style, this.color);
+  final AppThemeStyle style;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final ink = Paint()..color = color;
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    switch (style) {
+      case AppThemeStyle.spotify:
+        canvas.saveLayer(const Rect.fromLTWH(0, 0, 24, 24), Paint());
+        canvas.drawCircle(const Offset(12, 12), 10.5, ink);
+        final cut = Paint()
+          ..blendMode = BlendMode.clear
+          ..strokeCap = StrokeCap.round
+          ..style = PaintingStyle.stroke;
+        for (int i = 0; i < 3; i++) {
+          final y = 8.8 + 3.6 * i;
+          canvas.drawPath(
+            Path()
+              ..moveTo(5.0 + i, y)
+              ..quadraticBezierTo(12, y - 2.1 + i * .15, 19.0 - i, y + 1.25),
+            cut..strokeWidth = 2.15 - .35 * i,
+          );
+        }
+        canvas.restore();
+      case AppThemeStyle.tidal:
+        for (final center in const [
+          Offset(4.5, 8.25),
+          Offset(12, 8.25),
+          Offset(19.5, 8.25),
+          Offset(12, 15.75),
+        ]) {
+          final Offset(:dx, :dy) = center;
+          canvas.drawPath(
+            Path()
+              ..moveTo(dx, dy - 3.75)
+              ..lineTo(dx + 3.75, dy)
+              ..lineTo(dx, dy + 3.75)
+              ..lineTo(dx - 3.75, dy)
+              ..close(),
+            ink,
+          );
+        }
+      case AppThemeStyle.deezer:
+        for (int i = 0; i < 9; i++) {
+          final d = (4 - i).abs();
+          final top = const [7.8, 5.1, 3.8, 4.5, 7.2][d];
+          final bar = Rect.fromLTRB(
+            1.4 + 2.4 * i,
+            top,
+            3.4 + 2.4 * i,
+            21.2 - d * 2.25,
+          );
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(bar, const Radius.circular(1)),
+            ink,
+          );
+        }
+      case AppThemeStyle.material:
+      case AppThemeStyle.mornye:
+        break;
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_StyleMarkPainter oldDelegate) =>
+      oldDelegate.style != style || oldDelegate.color != color;
+}
+
+/// Sample artwork for the now-playing preview.
 class MusicCoverPreview extends CustomPainter {
   const MusicCoverPreview(this.music);
   final MusicTheme music;

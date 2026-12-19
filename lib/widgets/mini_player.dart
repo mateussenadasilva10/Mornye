@@ -868,7 +868,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
     final tidal = context.music?.tidal == true;
-        final titles = Column(
+    final titles = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -958,8 +958,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     // Every marquee frame re-filters the glass chrome around it, so Mornye
     // stops the title after a few passes on every glass level.
     final marqueeCycles = mornye ? 2 : null;
-    final spotify = music?.spotify == true && kind.isSong && !isDesktopPlatform;
-    final deezer = music?.deezer == true && kind.isSong && !isDesktopPlatform;
+    final spotify =
+        music?.spotify == true && !kind.isLive && !isDesktopPlatform;
+    final deezer = music?.deezer == true && !kind.isLive && !isDesktopPlatform;
     Widget standardSurface() => KeyedSubtree(
       key: _surfaceKey,
       child: Material(
@@ -1239,8 +1240,16 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         ? KeyedSubtree(
             key: _surfaceKey,
             child: spotify
-                ? SpotifyMini(item: mediaItem, onOpen: _openNowPlaying)
-                : DeezerMini(item: mediaItem, onOpen: _openNowPlaying),
+                ? SpotifyMini(
+                    item: mediaItem,
+                    onOpen: _openNowPlaying,
+                    skipBack: skipBack,
+                  )
+                : DeezerMini(
+                    item: mediaItem,
+                    onOpen: _openNowPlaying,
+                    skipBack: skipBack,
+                  ),
           )
         : standardSurface();
     // Swiping up opens the full player. Sideways swipes dismiss a paused
@@ -1416,7 +1425,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       ],
                     ),
                   )
-                : widget.paintMaterialSurface ? PlayerArtworkSurface(
+                : widget.paintMaterialSurface
+                ? PlayerArtworkSurface(
                     surface: colorScheme.surface,
                     overlay: settingsGroupOverlay(context),
                     opacity: 0.72,

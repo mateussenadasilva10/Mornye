@@ -13,6 +13,8 @@ import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/theme/app_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_search_field.dart';
@@ -215,6 +217,7 @@ Future<void> _pump(
   WidgetTester tester,
   _World world, {
   required bool mornye,
+  MusicTheme? music,
   required Widget home,
   Size size = const Size(390, 844),
 }) async {
@@ -226,7 +229,9 @@ Future<void> _pump(
     ProviderScope(
       overrides: world.overrides,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme:
+            music?.build(useSystemFont: false) ??
+            (mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -249,6 +254,57 @@ Future<void> _openMenu(WidgetTester tester) async {
 }
 
 void main() {
+  for (final style in [
+    AppThemeStyle.spotify,
+    AppThemeStyle.tidal,
+    AppThemeStyle.deezer,
+  ]) {
+    testWidgets('$style podcast library retains search across rotation', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        _World(),
+        mornye: false,
+        music: style.musicTheme,
+        home: _mainView(),
+      );
+      tester.view.physicalSize = const Size(780, 360);
+      await tester.pump();
+      expect(
+        find.byKey(ValueKey('spoken-header-${style.name}')),
+        findsOneWidget,
+      );
+      expect(find.text('Search shows or paste a feed link'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+    testWidgets('$style show uses both panes in landscape', (tester) async {
+      final show = _show(1);
+      final world = _World(
+        state: PodcastsState(
+          isLoaded: true,
+          shows: [PodcastShowSummary(show: show, episodes: 1)],
+        ),
+        episodes: {
+          show.id: [_view(show, 1)],
+        },
+      );
+      await _pump(
+        tester,
+        world,
+        mornye: false,
+        music: style.musicTheme,
+        home: _showPage(1),
+        size: const Size(640, 320),
+      );
+      expect(
+        find.byKey(ValueKey('collection-wide-${style.name}')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   test('podcast episode and show URIs open as links in podcast search', () {
     const id = '1234567890abcdefghijkl';
     expect(looksLikeFeedLink('spotify:episode:$id'), isTrue);

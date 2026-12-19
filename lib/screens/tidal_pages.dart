@@ -1,6 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
+import 'package:mornye/screens/podcasts/podcasts_screen.dart';
+import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
@@ -712,6 +715,22 @@ class TidalCollection extends StatelessWidget {
               minHeight: 52,
             ),
           ),
+        _pad(
+          _row(
+            context.l10n.libraryPodcasts,
+            () => _open(context, const PodcastsScreen()),
+            icon: Icons.podcasts_outlined,
+            minHeight: 52,
+          ),
+        ),
+        _pad(
+          _row(
+            context.l10n.libraryAudiobooks,
+            () => _open(context, const AudiobooksScreen()),
+            icon: Icons.menu_book_outlined,
+            minHeight: 52,
+          ),
+        ),
         _pad(
           _row(
             'Playlists',

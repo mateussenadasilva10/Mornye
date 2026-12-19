@@ -10,7 +10,7 @@ import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_refresh_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
 import 'package:mornye/widgets/desktop/desktop_media_row.dart';
 import 'package:mornye/widgets/desktop/network_desktop_list.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -35,7 +35,7 @@ class PodcastLatestScreen extends ConsumerWidget {
         child: CustomScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
-            AppSliverHeader.page(title: context.l10n.podcastNewEpisodes),
+            SpokenLibraryHeader(title: context.l10n.podcastNewEpisodes),
             AppRefreshIndicator.sliver(),
             if (views == null)
               const SliverToBoxAdapter(
@@ -193,7 +193,7 @@ class PodcastShowsScreen extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          AppSliverHeader.page(title: context.l10n.podcastYourShows),
+          SpokenLibraryHeader(title: context.l10n.podcastYourShows),
           SliverPadding(
             padding: EdgeInsets.only(top: context.tokens.gapMd),
             sliver: PodcastShowGrid(
@@ -227,9 +227,7 @@ class PodcastChartScreen extends ConsumerWidget {
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          AppSliverHeader.page(
-            title: title ?? context.l10n.podcastPopularTitle,
-          ),
+          SpokenLibraryHeader(title: title ?? context.l10n.podcastPopularTitle),
           if (results != null && results.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,

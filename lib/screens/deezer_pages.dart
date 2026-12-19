@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
+import 'package:mornye/screens/podcasts/podcasts_screen.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
@@ -1059,6 +1061,16 @@ class DeezerLibrary extends ConsumerWidget {
             ),
           ),
           const _Playlists(),
+          _row(
+            context.l10n.libraryPodcasts,
+            Icons.podcasts,
+            () => _open(context, const PodcastsScreen()),
+          ),
+          _row(
+            context.l10n.libraryAudiobooks,
+            Icons.menu_book_rounded,
+            () => _open(context, const AudiobooksScreen()),
+          ),
           _row(
             'Músicas',
             Icons.music_note_outlined,

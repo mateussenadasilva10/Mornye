@@ -15,6 +15,8 @@ import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -211,6 +213,7 @@ class _Harness {
 Future<_Harness> _pump(
   WidgetTester tester, {
   required bool mornye,
+  MusicTheme? music,
   required AudiobooksState state,
   void Function(_Store store)? progress,
   Widget home = const AudiobooksScreen(),
@@ -249,7 +252,9 @@ Future<_Harness> _pump(
         playbackPlayingProvider.overrideWith((ref) => false),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme:
+            music?.build(useSystemFont: false) ??
+            (mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -281,6 +286,37 @@ void _forBothStyles(
 }
 
 void main() {
+  for (final style in [
+    AppThemeStyle.spotify,
+    AppThemeStyle.tidal,
+    AppThemeStyle.deezer,
+  ]) {
+    testWidgets('$style book shelf keeps the library when rotated', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        mornye: false,
+        music: style.musicTheme,
+        state: AudiobooksState(
+          isLoaded: true,
+          folders: [_folder],
+          books: [_book('Atlas', added: DateTime(2026, 1, 1))],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Atlas'), findsOneWidget);
+      tester.view.physicalSize = const Size(780, 360);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('spoken-header-${style.name}')),
+        findsOneWidget,
+      );
+      expect(find.text('Atlas'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   _forBothStyles('first use explains a folder and adds one from the device', (
     tester,
     mornye,

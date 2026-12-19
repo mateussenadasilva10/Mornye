@@ -74,10 +74,17 @@ class AppearanceSettingsPage extends ConsumerWidget {
             ...settingsSectionSlivers(
               title: context.l10n.appearanceStyle,
               children: [
-                for (final style in AppThemeStyle.values.where(
-                  (s) => s.musicTheme == null,
-                ))
+                for (final style in AppThemeStyle.values)
                   SettingsItem(
+                    key: ValueKey('theme-option-${style.name}'),
+                    showIconInMornye: true,
+                    iconBuilder: style.musicTheme == null
+                        ? null
+                        : (color, size) => MusicStyleMark(
+                            style: style,
+                            color: color,
+                            size: size,
+                          ),
                     title: style.label,
                     titleTrailing: style == AppThemeStyle.mornye
                         ? const BetaBadge()
@@ -90,21 +97,9 @@ class AppearanceSettingsPage extends ConsumerWidget {
                     selected: themeSettings.style == style,
                     onTap: () =>
                         ref.read(themeProvider.notifier).setStyle(style),
-                    showDivider: style == AppThemeStyle.material,
+                    showDivider: style != AppThemeStyle.values.last,
                   ),
               ],
-            ),
-
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 12 + wideListInset(context),
-                ),
-                child: MusicStyleChoices(
-                  selected: themeSettings.style,
-                  onSelect: ref.read(themeProvider.notifier).setStyle,
-                ),
-              ),
             ),
 
             if (!isDesktopPlatform &&

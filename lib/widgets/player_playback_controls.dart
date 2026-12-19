@@ -262,60 +262,95 @@ class PlayerPlaybackControls extends ConsumerWidget {
                                 duration: duration,
                                 playback: playback,
                                 preview: preview,
-                                builder: (context, elapsedSeconds) => Row(
-                                  crossAxisAlignment: mornye
-                                      ? CrossAxisAlignment.start
-                                      : CrossAxisAlignment.center,
-                                  children: [
-                                    if (mornye)
-                                      _mornyeClock(
-                                        plain: desktopMornye,
-                                        MornyePlaybackTime(
-                                          key: ValueKey('elapsed:$mediaId'),
-                                          seconds: elapsedSeconds,
+                                builder: (context, elapsedSeconds) {
+                                  if (music != null && spoken) {
+                                    Widget clock(
+                                      int seconds,
+                                      Alignment alignment,
+                                    ) => Expanded(
+                                      child: FittedBox(
+                                        fit: BoxFit.scaleDown,
+                                        alignment: alignment,
+                                        child: Text(
+                                          formatPlayerClock(seconds),
                                           style: timeStyle,
-                                          hours: spoken,
                                         ),
-                                      )
-                                    else
-                                      Text(
-                                        spoken
-                                            ? formatPlayerClock(elapsedSeconds)
-                                            : tidal
-                                            ? _tidalClock(elapsedSeconds)
-                                            : formatClock(elapsedSeconds),
-                                        style: timeStyle,
                                       ),
-                                    Expanded(child: Center(child: quality)),
-                                    if (mornye)
-                                      _mornyeClock(
-                                        plain: desktopMornye,
-                                        MornyePlaybackTime(
-                                          key: ValueKey('remaining:$mediaId'),
-                                          // Subtract whole seconds so both labels roll together,
-                                          // even when the track duration includes milliseconds.
-                                          seconds:
-                                              (duration.inSeconds -
-                                                      elapsedSeconds)
-                                                  .clamp(0, duration.inSeconds),
-                                          remaining: true,
+                                    );
+                                    return Row(
+                                      children: [
+                                        clock(
+                                          elapsedSeconds,
+                                          Alignment.centerLeft,
+                                        ),
+                                        ?quality,
+                                        clock(
+                                          duration.inSeconds,
+                                          Alignment.centerRight,
+                                        ),
+                                      ],
+                                    );
+                                  }
+                                  return Row(
+                                    crossAxisAlignment: mornye
+                                        ? CrossAxisAlignment.start
+                                        : CrossAxisAlignment.center,
+                                    children: [
+                                      if (mornye)
+                                        _mornyeClock(
+                                          plain: desktopMornye,
+                                          MornyePlaybackTime(
+                                            key: ValueKey('elapsed:$mediaId'),
+                                            seconds: elapsedSeconds,
+                                            style: timeStyle,
+                                            hours: spoken,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          spoken
+                                              ? formatPlayerClock(
+                                                  elapsedSeconds,
+                                                )
+                                              : tidal
+                                              ? _tidalClock(elapsedSeconds)
+                                              : formatClock(elapsedSeconds),
                                           style: timeStyle,
-                                          hours: spoken,
                                         ),
-                                      )
-                                    else
-                                      Text(
-                                        spoken
-                                            ? formatPlayerClock(
-                                                duration.inSeconds,
-                                              )
-                                            : tidal
-                                            ? _tidalClock(duration.inSeconds)
-                                            : formatClock(duration.inSeconds),
-                                        style: timeStyle,
-                                      ),
-                                  ],
-                                ),
+                                      Expanded(child: Center(child: quality)),
+                                      if (mornye)
+                                        _mornyeClock(
+                                          plain: desktopMornye,
+                                          MornyePlaybackTime(
+                                            key: ValueKey('remaining:$mediaId'),
+                                            // Subtract whole seconds so both labels roll together,
+                                            // even when the track duration includes milliseconds.
+                                            seconds:
+                                                (duration.inSeconds -
+                                                        elapsedSeconds)
+                                                    .clamp(
+                                                      0,
+                                                      duration.inSeconds,
+                                                    ),
+                                            remaining: true,
+                                            style: timeStyle,
+                                            hours: spoken,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          spoken
+                                              ? formatPlayerClock(
+                                                  duration.inSeconds,
+                                                )
+                                              : tidal
+                                              ? _tidalClock(duration.inSeconds)
+                                              : formatClock(duration.inSeconds),
+                                          style: timeStyle,
+                                        ),
+                                    ],
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -360,11 +395,11 @@ class PlayerPlaybackControls extends ConsumerWidget {
               builder: (context, constraints) {
                 final diameter = compact || constraints.maxWidth < 320
                     ? (music.tidal ? 56.0 : 54.0)
-                    : music.tidal
+                    : music.tidal || music.deezer
                     ? 70.0
                     : 72.0;
                 final row = Row(
-                  mainAxisAlignment: music.tidal
+                  mainAxisAlignment: music.tidal || music.deezer
                       ? MainAxisAlignment.spaceBetween
                       : MainAxisAlignment.spaceEvenly,
                   children: [
@@ -376,14 +411,18 @@ class PlayerPlaybackControls extends ConsumerWidget {
                     AppIconButton(
                       tooltip: previousTooltip,
                       iconSize: music.tidal ? 38 : 34,
-                      color: Colors.white,
+                      color: music.deezer
+                          ? colorScheme.onSurface
+                          : Colors.white,
                       icon: const AppIcon(Icons.skip_previous),
                       onPressed: controller.previous,
                     ),
                     if (skip != null)
                       IconButton(
                         tooltip: l10n.playerSkipBack(skip.back),
-                        color: Colors.white,
+                        color: music.deezer
+                            ? colorScheme.onSurface
+                            : Colors.white,
                         onPressed: controller.skipBack,
                         icon: SkipSecondsIcon(
                           seconds: skip.back,
@@ -397,24 +436,26 @@ class PlayerPlaybackControls extends ConsumerWidget {
                         tooltip: isPlaying
                             ? l10n.actionPause
                             : l10n.tooltipPlay,
-                        iconSize: diameter * (music.tidal ? .85 : .56),
+                        iconSize:
+                            diameter *
+                            (music.tidal || music.deezer ? .85 : .56),
                         style: IconButton.styleFrom(
                           shape: const CircleBorder(),
-                          backgroundColor: music.tidal
+                          backgroundColor: music.tidal || music.deezer
                               ? Colors.transparent
                               : music.playFill,
-                          disabledBackgroundColor: music.tidal
+                          disabledBackgroundColor: music.tidal || music.deezer
                               ? Colors.transparent
                               : music.playFill,
-                          foregroundColor: music.tidal
-                              ? Colors.white
+                          foregroundColor: music.tidal || music.deezer
+                              ? colorScheme.onSurface
                               : Colors.black,
                         ),
                         icon: isLoading
                             ? AppLoadingIndicator(
                                 size: 22,
-                                color: music.tidal
-                                    ? Colors.white
+                                color: music.tidal || music.deezer
+                                    ? colorScheme.onSurface
                                     : Colors.black,
                               )
                             : AppIcon(
@@ -428,7 +469,9 @@ class PlayerPlaybackControls extends ConsumerWidget {
                     if (skip != null)
                       IconButton(
                         tooltip: l10n.playerSkipForward(skip.forward),
-                        color: Colors.white,
+                        color: music.deezer
+                            ? colorScheme.onSurface
+                            : Colors.white,
                         onPressed: controller.skipForward,
                         icon: SkipSecondsIcon(
                           seconds: skip.forward,
@@ -438,7 +481,9 @@ class PlayerPlaybackControls extends ConsumerWidget {
                     AppIconButton(
                       tooltip: nextTooltip,
                       iconSize: music.tidal ? 38 : 34,
-                      color: Colors.white,
+                      color: music.deezer
+                          ? colorScheme.onSurface
+                          : Colors.white,
                       icon: const AppIcon(Icons.skip_next),
                       onPressed: controller.next,
                     ),
@@ -449,7 +494,10 @@ class PlayerPlaybackControls extends ConsumerWidget {
                       ),
                   ],
                 );
-                final paddedRow = music.tidal
+                // The 38 dp TIDAL skip glyphs need 54 dp each. Drop the
+                // outer gutters before shrinking touch targets on small panes.
+                final paddedRow =
+                    music.tidal && constraints.maxWidth >= diameter + 232
                     ? Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: row,
@@ -915,7 +963,11 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
       return Semantics(
         toggled: selected,
         child: AppIconButton(
-          color: selected ? music.selected : Colors.white70,
+          color: music.deezer
+              ? colorScheme.onSurface.withValues(alpha: selected ? 1 : .65)
+              : selected
+              ? music.selected
+              : Colors.white70,
           tooltip: tooltip,
           icon: AppIcon(icon),
           onPressed: onPressed,

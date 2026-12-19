@@ -18,6 +18,7 @@ import 'package:mornye/widgets/player_gesture_regions.dart';
 import 'package:mornye/widgets/player_lyric_preview.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_track_swipe.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
 import 'package:mornye/widgets/song_share_sheet.dart';
 
@@ -151,12 +152,18 @@ class _Title extends StatelessWidget {
   );
 }
 
-class SpotifyMini extends StatelessWidget {
-  const SpotifyMini({super.key, required this.item, required this.onOpen});
+class SpotifyMini extends ConsumerWidget {
+  const SpotifyMini({
+    super.key,
+    required this.item,
+    required this.onOpen,
+    this.skipBack,
+  });
+  final int? skipBack;
   final MediaItem item;
   final VoidCallback onOpen;
   @override
-  Widget build(BuildContext context) => CoverSourceColorBuilder(
+  Widget build(BuildContext context, WidgetRef ref) => CoverSourceColorBuilder(
     imageSource: item.artUri?.toString(),
     builder: (context, source) => Material(
       key: const ValueKey('music-mini-surface'),
@@ -170,11 +177,22 @@ class SpotifyMini extends StatelessWidget {
           child: Row(
             children: [
               Expanded(child: _Title(item, mini: true)),
-              const AudioOutputButton(
-                color: Colors.white,
-                backgroundColor: Colors.transparent,
-                width: 48,
-              ),
+              if (skipBack case final seconds?)
+                IconButton(
+                  tooltip: context.l10n.playerSkipBack(seconds),
+                  onPressed: ref.read(musicPlayerControllerProvider).skipBack,
+                  icon: SkipSecondsIcon(
+                    seconds: seconds,
+                    forward: false,
+                    color: Colors.white,
+                  ),
+                )
+              else
+                const AudioOutputButton(
+                  color: Colors.white,
+                  backgroundColor: Colors.transparent,
+                  width: 48,
+                ),
               const _Play(mini: true),
             ],
           ),

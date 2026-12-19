@@ -75,6 +75,13 @@ jobs:
           test/mornye_landscape_player_test.dart
           test/spoken_transcript_test.dart
           test/backup_service_v2_test.dart
+          test/player_media_kinds_ui_test.dart
+          test/podcast_ui_screens_test.dart
+          test/audiobook_ui_library_test.dart
+          test/audiobook_ui_book_test.dart
+          test/podcast_ui_episode_test.dart
+          test/podcast_ui_select_test.dart
+          test/album_detail_header_test.dart
 
   build-android-arm64:
     name: Build Mornye PT-BR Android ARM64

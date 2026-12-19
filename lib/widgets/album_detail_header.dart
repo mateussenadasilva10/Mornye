@@ -483,61 +483,63 @@ class AlbumDetailHeader extends StatelessWidget {
                       ),
               ),
               padding: const EdgeInsets.fromLTRB(18, 8, 18, 16),
-              child: Column(
-                crossAxisAlignment: music.spotify
-                    ? CrossAxisAlignment.start
-                    : CrossAxisAlignment.center,
-                children: [
-                  Center(
-                    child: Container(
-                      width: coverBuilder == null && !squareArtwork
-                          ? double.infinity
-                          : size,
-                      height: size,
-                      clipBehavior: Clip.antiAlias,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(music.coverRadius),
-                        boxShadow: coverShadow && !music.tidal
-                            ? const [
-                                BoxShadow(
-                                  color: Colors.black45,
-                                  blurRadius: 24,
-                                  offset: Offset(0, 10),
-                                ),
-                              ]
-                            : null,
+              child: _MusicCollectionBody(
+                music: music,
+                artwork: Center(
+                  child: Container(
+                    width: coverBuilder == null && !squareArtwork
+                        ? double.infinity
+                        : size,
+                    height: size,
+                    clipBehavior: Clip.antiAlias,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(music.coverRadius),
+                      boxShadow: coverShadow && !music.tidal
+                          ? const [
+                              BoxShadow(
+                                color: Colors.black45,
+                                blurRadius: 24,
+                                offset: Offset(0, 10),
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: coverBuilder?.call(context, size) ?? background,
+                  ),
+                ),
+                details: Column(
+                  crossAxisAlignment: music.spotify
+                      ? CrossAxisAlignment.start
+                      : CrossAxisAlignment.center,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        textAlign: music.spotify
+                            ? TextAlign.start
+                            : TextAlign.center,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(
+                              fontSize: music.deezer ? 29 : 25,
+                              height: 1.12,
+                            ),
                       ),
-                      child: coverBuilder?.call(context, size) ?? background,
                     ),
-                  ),
-                  const SizedBox(height: 20),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      textAlign: music.spotify
-                          ? TextAlign.start
-                          : TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineSmall
-                          ?.copyWith(
-                            fontSize: music.deezer ? 29 : 25,
-                            height: 1.12,
-                          ),
-                    ),
-                  ),
-                  if (subtitle != null) ...[
-                    const SizedBox(height: 6),
-                    subtitle!,
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 6),
+                      subtitle!,
+                    ],
+                    if (meta != null) ...[const SizedBox(height: 8), meta!],
+                    if (actions != null) ...[
+                      const SizedBox(height: 16),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 460),
+                        child: actions!,
+                      ),
+                    ],
                   ],
-                  if (meta != null) ...[const SizedBox(height: 8), meta!],
-                  if (actions != null) ...[
-                    const SizedBox(height: 16),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 460),
-                      child: actions!,
-                    ),
-                  ],
-                ],
+                ),
               ),
             ),
           ),
@@ -1829,4 +1831,40 @@ class HeaderMetaItem extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Use the available width for the details, keeping the original header
+/// actions and their inherited palette on both sides of a rotation.
+class _MusicCollectionBody extends StatelessWidget {
+  const _MusicCollectionBody({
+    required this.music,
+    required this.artwork,
+    required this.details,
+  });
+  final MusicTheme music;
+  final Widget artwork, details;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      if (playerLandscape(MediaQuery.sizeOf(context)) && box.maxWidth >= 514) {
+        return Row(
+          key: ValueKey('collection-wide-${music.style.name}'),
+          children: [
+            SizedBox(
+              width: math.min(box.maxWidth * .36, box.maxWidth - 350),
+              child: artwork,
+            ),
+            const SizedBox(width: 20),
+            Expanded(child: details),
+          ],
+        );
+      }
+      return Column(
+        crossAxisAlignment: music.spotify
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.center,
+        children: [artwork, const SizedBox(height: 20), details],
+      );
+    },
+  );
 }

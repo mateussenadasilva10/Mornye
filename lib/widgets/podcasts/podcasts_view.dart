@@ -22,7 +22,7 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_refresh_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_row_grid.dart';
@@ -219,7 +219,7 @@ class _PodcastsViewState extends ConsumerState<PodcastsView> {
       slivers: [
         ?tabHeader,
         if (widget.showHeader)
-          AppSliverHeader.page(title: l10n.podcastTitle, actions: [more]),
+          SpokenLibraryHeader(title: l10n.podcastTitle, actions: [more]),
         AppRefreshIndicator.sliver(enabled: !searching),
         if (tabHeader == null)
           SliverToBoxAdapter(

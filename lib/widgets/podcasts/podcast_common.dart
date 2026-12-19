@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
+import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/services/media_kind.dart';
@@ -184,12 +187,23 @@ class PodcastSectionTitle extends StatelessWidget {
 
   // One heading for the three pages of the Radio tab.
   @override
-  Widget build(BuildContext context) => RadioSectionHeading(
-    title: title,
-    inset: inset,
-    onShowAll: onShowAll,
-    first: first,
-  );
+  Widget build(BuildContext context) {
+    if (context.music case final music? when !isDesktopPlatform) {
+      return SpokenSectionHeading(
+        music: music,
+        title: title,
+        inset: inset,
+        onShowAll: onShowAll,
+        first: first,
+      );
+    }
+    return RadioSectionHeading(
+      title: title,
+      inset: inset,
+      onShowAll: onShowAll,
+      first: first,
+    );
+  }
 }
 
 /// The inset of the Podcasts page's titles and rows from the screen edge.

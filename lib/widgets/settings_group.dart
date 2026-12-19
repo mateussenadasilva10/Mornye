@@ -729,6 +729,7 @@ class _SettingsDimmedScope extends InheritedWidget {
 
 class SettingsItem extends StatelessWidget {
   final IconData? icon;
+  final Widget Function(Color, double)? iconBuilder;
   final Color? iconColor;
 
   /// Show category icons in Mornye's top-level settings and search results.
@@ -751,6 +752,7 @@ class SettingsItem extends StatelessWidget {
   const SettingsItem({
     super.key,
     this.icon,
+    this.iconBuilder,
     this.iconColor,
     this.showIconInMornye = false,
     required this.title,
@@ -831,7 +833,11 @@ class SettingsItem extends StatelessWidget {
       return SettingsSearchTarget(label: title, child: _formRow(context));
     }
     final colorScheme = Theme.of(context).colorScheme;
-    final showIcon = icon != null && (!context.isMornye || showIconInMornye);
+    final iconSize = MornyeSettingsTheme.desktopList(context) ? 16.0 : 24.0;
+    final rowIconColor = iconColor ?? colorScheme.onSurfaceVariant;
+    final showIcon =
+        (icon != null || iconBuilder != null) &&
+        (!context.isMornye || showIconInMornye);
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -860,13 +866,12 @@ class SettingsItem extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showIcon) ...[
-                      AppIcon.adaptive(
-                        icon!,
-                        color: iconColor ?? colorScheme.onSurfaceVariant,
-                        size: MornyeSettingsTheme.desktopList(context)
-                            ? 16
-                            : 24,
-                      ),
+                      iconBuilder?.call(rowIconColor, iconSize) ??
+                          AppIcon.adaptive(
+                            icon!,
+                            color: rowIconColor,
+                            size: iconSize,
+                          ),
                       SizedBox(width: context.tokens.rowIconGap),
                     ],
                     Expanded(

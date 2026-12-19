@@ -20,7 +20,8 @@ import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_refresh_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_add_folder.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
@@ -259,7 +260,8 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
       slivers: [
         ?tabHeader,
         if (widget.showHeader)
-          AppSliverHeader.page(
+          SpokenLibraryHeader(
+            book: true,
             title: context.l10n.audiobookTitle,
             actions: [
               if (hasFolders)
@@ -715,7 +717,9 @@ class _BookTile extends ConsumerWidget {
                     AudiobookCover(
                       book: book,
                       size: size,
-                      radius: mornye ? 8 : context.tokens.radiusCover,
+                      radius:
+                          context.music?.coverRadius ??
+                          (mornye ? 8 : context.tokens.radiusCover),
                     ),
                     DesktopHoverPlayButton(
                       tooltip: started

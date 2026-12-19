@@ -792,6 +792,16 @@ class _SpotifyLibraryState extends ConsumerState<SpotifyLibrary> {
                             () => filter = filter == name ? null : name,
                           ),
                         ),
+                      _Pill(
+                        context.l10n.libraryPodcasts,
+                        false,
+                        () => _open(context, const PodcastsScreen()),
+                      ),
+                      _Pill(
+                        context.l10n.libraryAudiobooks,
+                        false,
+                        () => _open(context, const AudiobooksScreen()),
+                      ),
                     ],
                   ),
                 ),

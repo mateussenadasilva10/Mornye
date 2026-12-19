@@ -24,6 +24,9 @@ import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
 import 'package:mornye/widgets/desktop/desktop_player_bar.dart';
 import 'package:mornye/widgets/expressive_playback_transport.dart';
 import 'package:mornye/widgets/mini_player.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
+import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
+import 'package:mornye/widgets/player_kinds/player_transcript.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Hands out cover schemes without decoding images: [cached] answers a peek
@@ -51,6 +54,17 @@ class _FakePalette extends PlayerArtworkPalette {
 }
 
 class _Controller implements MusicPlayerController {
+  final calls = <String>[];
+  @override
+  Future<void> skipBack() async => calls.add('back');
+  @override
+  Future<void> skipForward() async => calls.add('forward');
+  @override
+  Future<void> togglePlayPause(bool playing) async => calls.add('toggle');
+  @override
+  Future<void> next() async => calls.add('next');
+  @override
+  Future<void> previous() async => calls.add('previous');
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -534,6 +548,8 @@ void main() {
       required bool mornye,
       MusicTheme? music,
       Stream<MediaItem?>? items,
+      _Controller? player,
+      bool chapters = false,
     }) => ProviderScope(
       overrides: [
         currentMediaItemProvider.overrideWithBuild(
@@ -542,7 +558,17 @@ void main() {
         playbackStateProvider.overrideWith(
           (ref) => Stream.value(PlaybackState()),
         ),
-        musicPlayerControllerProvider.overrideWithValue(_Controller()),
+        musicPlayerControllerProvider.overrideWithValue(
+          player ?? _Controller(),
+        ),
+        if (chapters)
+          playerChaptersProvider.overrideWithValue(const [
+            MediaChapter(title: 'Primeiro capítulo', start: Duration.zero),
+            MediaChapter(
+              title: 'Segundo capítulo',
+              start: Duration(minutes: 4),
+            ),
+          ]),
         mornyeLiquidGlassProvider.overrideWithValue(false),
         backdropBlurEnabledProvider.overrideWithValue(false),
         systemVolumeProvider.overrideWith((ref) => Stream.value(0.5)),
@@ -768,6 +794,163 @@ void main() {
       AppThemeStyle.tidal,
       AppThemeStyle.deezer,
     ]) {
+      for (final kind in [MediaKind.song, MediaKind.episode, MediaKind.book]) {
+        testWidgets('$style adaptive player, gestures and rotation for $kind', (
+          tester,
+        ) async {
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          tester.view.physicalSize = const Size(844, 390);
+          final player = _Controller();
+          final item = MediaItem(
+            id: 'test-${kind.name}',
+            title: 'Uma história longa ' * 8,
+            artist: 'Um artista ' * 6,
+            duration: const Duration(hours: 2, minutes: 5, seconds: 17),
+            extras: {'kind': kind.name, 'collectionId': 'series'},
+          );
+          await tester.pumpWidget(
+            app(
+              const NowPlayingScreen(),
+              mornye: false,
+              music: style.musicTheme,
+              items: Stream.value(item),
+              player: player,
+              chapters: kind.isSpoken,
+            ),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(seconds: 1));
+          final play = find.byKey(const ValueKey('music-play-pause'));
+          final text = find.byKey(const ValueKey('music-lyrics-toggle'));
+          expect(
+            find.byKey(ValueKey('music-wide-${style.name}')),
+            findsOneWidget,
+          );
+          expect(tester.getCenter(play).dx, greaterThan(422));
+          expect(find.byType(ExpressivePlaybackTransport), findsNothing);
+          await tester.ensureVisible(play);
+          await tester.pump();
+          await tester.tap(play);
+          expect(player.calls, ['toggle']);
+          if (kind.isSpoken) {
+            expect(
+              find.byKey(const ValueKey('player-chapter-line')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('player-speed-chip')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('player-sleep-button')),
+              findsOneWidget,
+            );
+            expect(find.text('2:05:17'), findsOneWidget);
+            expect(
+              find.byIcon(Icons.bookmark_add_outlined),
+              kind == MediaKind.book ? findsOneWidget : findsNothing,
+            );
+            for (final skip in [
+              find.byType(SkipSecondsIcon).first,
+              find.byType(SkipSecondsIcon).last,
+            ]) {
+              await tester.tap(skip);
+            }
+            expect(player.calls, ['toggle', 'back', 'forward']);
+          }
+          await tester.ensureVisible(text);
+          await tester.pump();
+          await tester.tap(text);
+          await tester.pump();
+          if (kind.isSpoken) {
+            expect(find.byType(PlayerTranscript), findsOneWidget);
+          }
+          tester.view.physicalSize = const Size(320, 640);
+          await tester.pump();
+          if (kind.isSpoken) {
+            expect(
+              find.byKey(ValueKey('music-portrait-${style.name}')),
+              findsOneWidget,
+            );
+            expect(find.byType(PlayerTranscript), findsOneWidget);
+          }
+          tester.view.physicalSize = const Size(568, 320);
+          await tester.pump();
+          await tester.ensureVisible(text);
+          await tester.pump();
+          await tester.tap(text);
+          await tester.pump();
+          expect(find.byType(PlayerTranscript), findsNothing);
+          expect(play, findsOneWidget);
+          expect(tester.takeException(), isNull);
+        });
+      }
+      testWidgets(
+        '$style spoken mini player skips back without adding music favorites',
+        (tester) async {
+          tester.view.devicePixelRatio = 1;
+          tester.view.physicalSize = const Size(320, 640);
+          addTearDown(tester.view.reset);
+          final player = _Controller();
+          await tester.pumpWidget(
+            app(
+              const Scaffold(bottomNavigationBar: MiniPlayer()),
+              mornye: false,
+              music: style.musicTheme,
+              player: player,
+              items: Stream.value(
+                const MediaItem(
+                  id: 'episode',
+                  title: 'Podcast',
+                  artist: 'Radio',
+                  extras: {'kind': 'episode'},
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.byType(SkipSecondsIcon));
+          await tester.tap(find.byKey(const ValueKey('music-mini-toggle')));
+          expect(player.calls, ['back', 'toggle']);
+          expect(find.byIcon(Icons.favorite_border), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
+      testWidgets('$style book controls fit large text on a short phone', (
+        tester,
+      ) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(568, 320);
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          app(
+            Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(textScaler: TextScaler.linear(1.8)),
+                child: const NowPlayingScreen(),
+              ),
+            ),
+            mornye: false,
+            music: style.musicTheme,
+            items: Stream.value(
+              const MediaItem(
+                id: 'part',
+                title: 'Narrativa',
+                artist: 'Autor',
+                duration: Duration(hours: 12),
+                extras: {'kind': 'book'},
+              ),
+            ),
+            chapters: true,
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 1));
+        expect(find.byKey(const ValueKey('player-speed-chip')), findsOneWidget);
+      });
       testWidgets('$style mini player and portrait controls', (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;

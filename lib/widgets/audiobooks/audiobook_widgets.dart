@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/widgets/spoken_library_header.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -153,6 +155,14 @@ class AudiobookSectionTitle extends StatelessWidget {
     final tokens = context.tokens;
     if (context.isMornye && isDesktopPlatform) return _desktop(context);
     final start = (context.isMornye ? 20.0 : tokens.gapLg + 4) + inset;
+    if (context.music case final music? when !isDesktopPlatform) {
+      return SpokenSectionHeading(
+        music: music,
+        title: title,
+        inset: start,
+        trailing: trailing,
+      );
+    }
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         start,
@@ -213,8 +223,18 @@ class AudiobookSectionTitle extends StatelessWidget {
   BuildContext context,
   double width,
 ) {
-  final spacing = context.isMornye ? 20.0 : 12.0;
-  final columns = math.max(2, (width / (180 + spacing)).ceil());
+  final music = context.music;
+  final spacing = music?.deezer == true
+      ? 16.0
+      : context.isMornye
+      ? 20.0
+      : 12.0;
+  final maxSize = music?.tidal == true
+      ? 212.0
+      : music?.spotify == true
+      ? 160.0
+      : 180.0;
+  final columns = math.max(2, (width / (maxSize + spacing)).ceil());
   final extent = (width - spacing * (columns - 1)) / columns;
   return (columns: columns, extent: extent, spacing: spacing);
 }

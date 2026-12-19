@@ -14,6 +14,8 @@ import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_theme.dart';
+import 'package:mornye/theme/music_theme.dart';
+import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -229,6 +231,7 @@ class _Harness {
 Future<_Harness> _pump(
   WidgetTester tester, {
   required bool mornye,
+  MusicTheme? music,
   required Audiobook book,
   List<MediaChapter> chapters = const [],
   Set<String> missing = const {},
@@ -292,7 +295,9 @@ Future<_Harness> _pump(
         playbackPositionProvider.overrideWithValue(position),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+        theme:
+            music?.build(useSystemFont: false) ??
+            (mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark()),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: AudiobookScreen(bookId: book.id),
@@ -321,6 +326,31 @@ void _forBothStyles(
 }
 
 void main() {
+  for (final style in [
+    AppThemeStyle.spotify,
+    AppThemeStyle.tidal,
+    AppThemeStyle.deezer,
+  ]) {
+    testWidgets('$style book separates cover and controls in landscape', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        mornye: false,
+        music: style.musicTheme,
+        book: _book(),
+      );
+      tester.view.physicalSize = const Size(640, 320);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(ValueKey('collection-wide-${style.name}')),
+        findsOneWidget,
+      );
+      expect(find.text('Novel'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   _forBothStyles('a book of many files lists each file as a chapter', (
     tester,
     mornye,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
@@ -93,7 +94,7 @@ class PodcastShowRow extends StatelessWidget {
 /// The corner radius of a show cover in a grid or shelf: 6 on a Mornye
 /// computer, as the reference app's station tiles.
 double podcastCoverRadius(BuildContext context) => !context.isMornye
-    ? context.tokens.radiusCover
+    ? context.music?.coverRadius ?? context.tokens.radiusCover
     : isDesktopPlatform
     ? 6
     : 10;

@@ -29,6 +29,7 @@ import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/widgets/audio_info_sheet.dart';
 import 'package:mornye/widgets/deezer_player.dart';
 import 'package:mornye/widgets/spotify_player.dart';
+import 'package:mornye/widgets/music_adaptive_player.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/file_access.dart';
@@ -528,6 +529,41 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
 
     final source = mediaItem.extras?['source']?.toString() ?? '';
+    if (music != null &&
+        !isDesktopPlatform &&
+        !kind.isLive &&
+        (_twoPane || kind.isSpoken)) {
+      return MusicAdaptivePlayer(
+        music: music,
+        item: mediaItem,
+        wide: _twoPane,
+        metadata: _trackMetadata,
+        preview: _seekPreview,
+        reader: _currentPage != 1
+            ? null
+            : (scheme) => kind.isSpoken
+                  ? PlayerTranscript(
+                      seekPreview: _seekPreview,
+                      colorScheme: scheme,
+                      options: _transcriptOptionsButton(scheme),
+                    )
+                  : _lyricsSection(scheme, isActive: true),
+        onClose: _minimize,
+        onText: _toggleMaterialLyrics,
+        onQueue: () => _showQueueSheet(context, colorScheme),
+        onMore: () => _showMoreActions(
+          context: context,
+          mediaItem: mediaItem,
+          source: source,
+          colorScheme: colorScheme,
+        ),
+        onArtist: () => _goToCurrentArtist(mediaItem),
+        onAlbum: () => _goToCurrentAlbum(mediaItem: mediaItem, source: source),
+        onPlaylist: () => _updatePlayerCollection(mediaItem, favorite: false),
+        onAudioInfo: () =>
+            showAudioInfoSheet(context, metadata: _trackMetadata),
+      );
+    }
     if (music?.spotify == true &&
         kind.isSong &&
         !_twoPane &&

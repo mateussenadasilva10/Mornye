@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mornye/theme/music_theme.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/podcast_provider.dart';
@@ -113,6 +114,10 @@ class PodcastTileShelf extends StatelessWidget {
         ? 204.0
         : isDesktopPlatform
         ? 168.0
+        : context.music?.tidal == true
+        ? 168.0
+        : context.music?.deezer == true
+        ? 148.0
         : (context.isMornye ? 160.0 : 128.0);
     final gap = desktopMornye ? 20.0 : (context.isMornye ? 16.0 : 12.0);
     final height = size + MediaQuery.textScalerOf(context).scale(52);

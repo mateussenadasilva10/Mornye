@@ -20,6 +20,7 @@ import 'package:mornye/widgets/desktop/desktop_navigation.dart'
     show DesktopSidebar;
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_group.dart';
+import 'package:mornye/widgets/music_style_choices.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/page_back.dart';
@@ -364,6 +365,25 @@ void main() {
     ThemeData current() =>
         Theme.of(tester.element(find.byType(AppearanceSettingsPage)));
     final original = current().colorScheme;
+    final first = tester.getTopLeft(find.text('Material'));
+    var previousY = 0.0;
+    for (final style in AppThemeStyle.values) {
+      final row = find.byKey(ValueKey('theme-option-${style.name}'));
+      final position = tester.getTopLeft(
+        find.descendant(of: row, matching: find.text(style.label)),
+      );
+      expect(position.dx, closeTo(first.dx, 0.1));
+      expect(position.dy, greaterThan(previousY));
+      previousY = position.dy;
+      if (style.musicTheme != null) {
+        final mark = tester.widget<MusicStyleMark>(
+          find.descendant(of: row, matching: find.byType(MusicStyleMark)),
+        );
+        expect(mark.style, style);
+        expect(mark.color, original.onSurfaceVariant);
+        expect(mark.size, 24);
+      }
+    }
     for (final style in [
       AppThemeStyle.spotify,
       AppThemeStyle.tidal,
@@ -373,6 +393,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(current().brightness, Brightness.dark);
       expect(current().extension<MusicTheme>()?.style, style);
+      expect(
+        tester
+            .widget<SettingsItem>(
+              find.byKey(ValueKey('theme-option-${style.name}')),
+            )
+            .selected,
+        isTrue,
+      );
       expect(loadBootstrapThemeSettings(prefs), initial.copyWith(style: style));
       expect(
         find.text(
@@ -794,14 +822,13 @@ void main() {
 
       final styleRow = await left('Material');
       // A style is chosen in place: one check, and no arrow on the other.
-      for (final name in ['Spotify', 'TIDAL', 'Deezer']) {
-        expect(find.text(name), findsOneWidget);
-      }
-      for (final name in ['Material', 'Mornye']) {
-        final row = find.ancestor(
-          of: find.text(name),
-          matching: find.byType(SettingsItem),
+      for (final option in AppThemeStyle.values) {
+        final row = find.byKey(ValueKey('theme-option-${option.name}'));
+        final label = find.descendant(
+          of: row,
+          matching: find.text(option.label),
         );
+        expect(tester.getTopLeft(label).dx, styleRow);
         expect(
           find.descendant(of: row, matching: find.byType(SettingsChoiceMark)),
           findsOneWidget,
@@ -814,7 +841,12 @@ void main() {
         }
       }
       final neighbour = await left('Use system font');
-      expect(styleRow, neighbour);
+      // Mornye hides general setting icons but keeps all five style marks.
+      if (style == AppThemeStyle.mornye) {
+        expect(styleRow, greaterThan(neighbour));
+      } else {
+        expect(styleRow, neighbour);
+      }
       expect(await left('Custom font'), neighbour);
       expect(await left('App Language'), neighbour);
       if (style == AppThemeStyle.mornye) {

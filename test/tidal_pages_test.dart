@@ -4,7 +4,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
@@ -232,7 +232,8 @@ void main() {
         ],
         child: MaterialApp(
           theme: AppThemeStyle.tidal.musicTheme!.build(useSystemFont: false),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          locale: const Locale('pt', 'BR'),
+          localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: TidalCollection(
             openLibrary: () => openedLibrary = true,
@@ -243,6 +244,8 @@ void main() {
     );
     for (final label in const [
       'Rádio e podcasts',
+      'Podcasts',
+      'Audiolivros',
       'Playlists',
       'Álbuns',
       'Músicas',
@@ -252,14 +255,34 @@ void main() {
       'Atividade recente',
       'Adicionadas recentemente',
     ]) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text(label), findsOneWidget);
     }
-    expect(find.byType(TidalLibraryGlyph), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Biblioteca completa'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text('Biblioteca completa'));
     expect(openedLibrary, isTrue);
+    await tester.scrollUntilVisible(
+      find.text('Rádio e podcasts'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.byType(TidalLibraryGlyph), findsOneWidget);
     await tester.tap(find.text('Rádio e podcasts'));
     expect(openedRadio, isTrue);
 
+    await tester.scrollUntilVisible(
+      find.byTooltip('Estatísticas'),
+      -100,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byTooltip('Estatísticas'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

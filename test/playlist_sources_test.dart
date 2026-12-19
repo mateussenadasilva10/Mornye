@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:mornye/models/track.dart';
@@ -268,7 +269,7 @@ void main() {
     ]);
 
     final folder = await libraryFolderTree('/music/A/', library);
-    expect((folder.name, folder.path), ('A', '/music/A'));
+    expect((folder.name, folder.path), ('A', p.normalize('/music/A')));
     expect(folder.ids, ['deep', 'top-b', 'top-a']);
     expect(
       [

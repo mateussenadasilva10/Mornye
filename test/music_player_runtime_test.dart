@@ -6399,7 +6399,7 @@ void main() {
         ),
         title: 'One',
         artist: 'Artist',
-        artUri: thumbnail.path,
+        artUri: thumbnail.uri.toString(),
       );
       var tags = <String, dynamic>{'cover_path': served.path};
       final events = SourceMetadataEvents();

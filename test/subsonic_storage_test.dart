@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:mornye/services/network_certificate.dart';
 import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/network_metadata_service.dart';
@@ -77,7 +78,7 @@ void main() {
     expect((await File(before).stat()).modified.isAfter(old), isTrue);
     expect(
       await directory.list().map((file) => file.path).toList(),
-      unorderedEquals([before]),
+      unorderedEquals([p.normalize(before)]),
     );
   });
 
@@ -129,7 +130,7 @@ void main() {
       );
       expect(
         await directory.list().map((file) => file.path).toList(),
-        unorderedEquals([before, '$before.etag']),
+        unorderedEquals([p.normalize(before), p.normalize('$before.etag')]),
       );
     },
   );
@@ -234,12 +235,15 @@ void main() {
     );
     final cover = tags['cover_path'] as String;
     expect(await File('$cover.etag').readAsString(), '"v1"\n4');
-    final names = await cache.list().map((file) => file.path).toSet();
+    final names = await cache
+        .list()
+        .map((file) => p.normalize(file.path))
+        .toSet();
     expect(names.where((name) => name.endsWith('.image')), hasLength(32));
     expect(names.where((name) => name.endsWith('.etag')), hasLength(32));
-    expect(names, contains(cover));
+    expect(names, contains(p.normalize(cover)));
     for (var i = 9; i < 40; i++) {
-      final kept = '${cache.path}/cover_$i.image';
+      final kept = p.join(p.normalize(cache.path), 'cover_$i.image');
       expect(names, containsAll([kept, '$kept.etag']));
     }
   });

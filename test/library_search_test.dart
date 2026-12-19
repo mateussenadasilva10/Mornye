@@ -20,9 +20,11 @@ class _SearchDatabase implements DatabaseExecutor {
     String sql, [
     List<Object?>? arguments,
   ]) async {
-    final result = await Process.run('python3', [
-      '-c',
-      r'''
+    final result = await Process.run(
+      Platform.isWindows ? 'python' : 'python3',
+      [
+        '-c',
+        r'''
 import json, sqlite3, sys
 db = sqlite3.connect(':memory:')
 db.row_factory = sqlite3.Row
@@ -81,8 +83,13 @@ for extra in query['extra_tracks']:
     db.executemany('INSERT INTO '+keys+' VALUES (?, ?)', [(extra['id'], key) for key in extra['keys']])
 print(json.dumps([dict(row) for row in db.execute(query['sql'], query['args'])]))
 ''',
-      jsonEncode({'sql': sql, 'args': arguments, 'extra_tracks': extraTracks}),
-    ]);
+        jsonEncode({
+          'sql': sql,
+          'args': arguments,
+          'extra_tracks': extraTracks,
+        }),
+      ],
+    );
     if (result.exitCode != 0) fail('${result.stderr}\n$sql\n$arguments');
     return (jsonDecode(result.stdout as String) as List)
         .cast<Map<String, dynamic>>();
